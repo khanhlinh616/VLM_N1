@@ -1,0 +1,11 @@
+query_id,query_text,difficulty,target_category,relevant_image_ids,top1_image_id,top1_similarity,hit_at_1,top5_image_ids,hit_at_5,reciprocal_rank
+Q01,a cute domestic dog outdoors,easy,dog,"img_dog_01,img_dog_02,img_dog_03,img_dog_04,img_dog_05",img_dog_05,0.2866,True,"img_dog_05,img_dog_01,img_dog_03,img_dog_04,img_dog_02",True,1.0
+Q02,a feline domestic cat portrait,easy,cat,"img_cat_01,img_cat_02,img_cat_03,img_cat_04,img_cat_05",img_cat_01,0.3084,True,"img_cat_01,img_cat_05,img_cat_02,img_cat_04,img_cat_03",True,1.0
+Q03,a hot baked pepperoni pizza with cheese,easy,pizza,"img_pizza_01,img_pizza_02,img_pizza_03,img_pizza_04,img_pizza_05",img_pizza_05,0.3062,True,"img_pizza_05,img_pizza_01,img_pizza_04,img_pizza_02,img_pizza_03",True,1.0
+Q04,a high mountain peak landscape,easy,mountain,"img_mountain_01,img_mountain_02,img_mountain_03,img_mountain_04,img_mountain_05",img_mountain_03,0.2867,True,"img_mountain_03,img_mountain_04,img_mountain_01,img_mountain_02,img_mountain_05",True,1.0
+Q05,a vintage bicycle parked against a wall,medium,bicycle,"img_bicycle_01,img_bicycle_04",img_bicycle_01,0.2943,True,"img_bicycle_01,img_bicycle_03,img_bicycle_05,img_bicycle_04,img_bicycle_02",True,1.0
+Q06,tropical beach with turquoise ocean water and sand,medium,beach,"img_beach_01,img_beach_02,img_beach_03,img_beach_04",img_beach_03,0.2826,True,"img_beach_03,img_beach_01,img_beach_04,img_beach_02,img_beach_05",True,1.0
+Q07,an acoustic wooden guitar resting indoors,medium,guitar,"img_guitar_01,img_guitar_03",img_guitar_02,0.2972,False,"img_guitar_02,img_guitar_01,img_guitar_04,img_guitar_03,img_cat_02",True,0.5
+Q08,an electric guitar on stage under concert lights,hard,guitar,"img_guitar_02,img_guitar_04",img_guitar_03,0.3272,False,"img_guitar_03,img_guitar_04,img_guitar_02,img_guitar_01,img_guitar_05",True,0.5
+Q09,a modern motor vehicle on open asphalt road,hard,car,"img_car_01,img_car_04,img_car_05",img_car_01,0.2355,True,"img_car_01,img_car_02,img_car_03,img_car_05,img_car_04",True,1.0
+Q10,a mountain valley with clear reflection in lake water,hard,mountain,img_mountain_05,img_mountain_01,0.2648,False,"img_mountain_01,img_mountain_03,img_mountain_04,img_mountain_05,img_mountain_02",True,0.25

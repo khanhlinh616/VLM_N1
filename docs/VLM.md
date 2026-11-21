@@ -52,6 +52,19 @@ Thế giới con người vận hành dựa trên đa giác quan. Sự ra đời
 - **Phá vỡ rào cản đơn thức (Grounding):** Gắn kết từ ngữ trừu tượng trong văn bản với thực thể thị giác cụ thể ngoài đời thực.
 - **Mắt thần cho trí tuệ nhân tạo:** Tự động hóa những tác vụ đòi hỏi sự kết hợp giữa tri giác và lập luận: đọc hiểu hóa đơn kế toán, chẩn đoán ảnh chụp y khoa (X-ray, MRI), hỗ trợ người khiếm thị nhận biết môi trường, và làm bộ não nhận thức cho robot tự hành (Embodied AI).
 
+#### d. Phân định phạm vi học thuật: Topic 1 (VLM Dual Encoder) vs Topic LVLM (Generative MLLM)
+Cần phân định rành mạch hai trường phái mô hình đa phương thức:
+1. **Topic 1: Vision-Language Models (VLMs) — Học biểu diễn và đối sánh ảnh - văn bản (Trọng tâm đề tài):**
+   - *Kiến trúc nền tảng:* **Dual Encoder** gồm hai nhánh tính toán song song, độc lập: Image Encoder (ViT-B/32) và Text Encoder (Transformer).
+   - *Cơ chế biểu diễn:* Ánh xạ vector đặc trưng của cả hai phương thức vào cùng một không gian ẩn đa chiều ($D=512$), chuẩn hóa $L_2$ và đo độ tương đồng qua hàm Cosine Similarity.
+   - *Hàm mất mát:* Contrastive Learning đối xứng (**Symmetric InfoNCE Loss**).
+   - *Đầu ra và tác vụ cốt lõi:* Điểm tương đồng ngữ nghĩa, xếp hạng truy xuất ảnh - văn bản hai chiều (Text-to-Image và Image-to-Text Retrieval), phân loại không cần mẫu huấn luyện (Zero-Shot Classification).
+2. **Topic Large Vision-Language Models (LVLMs) — Mô hình sinh đa phương thức tự hồi quy (Hợp phần mở rộng):**
+   - *Kiến trúc nền tảng:* Vision Encoder + Modality Connector (MLP/Q-Former) + LLM Decoder.
+   - *Cơ chế biểu diễn:* Chuyển đổi các patch ảnh thành chuỗi Visual Tokens để nạp trực tiếp vào ngữ cảnh của LLM.
+   - *Hàm mất mát:* Next-token Cross-Entropy Loss (tự hồi quy).
+   - *Đầu ra và tác vụ cốt lõi:* Sinh câu trả lời văn bản tự do, hỏi đáp thị giác (VQA), đàm thoại đa phương thức.
+
 ---
 
 ### 1.2 Yêu cầu minh họa: Ví dụ các tác vụ VLM
@@ -141,6 +154,23 @@ Một mô hình VLM tiêu chuẩn hiện đại gồm 3 thành phần kiến tr�
 - Các vector $H_v$ lúc này đóng vai trò như các "từ ngữ ảo" (Visual Words / Visual Tokens). Chúng được ghép nối trực tiếp (concatenate) vào phía trước hoặc xen kẽ chuỗi vector biểu diễn văn bản $H_t$ từ prompt.
 - LLM xử lý chuỗi thống nhất $[H_v, H_t]$ mà không cần can thiệp kiến trúc nội bộ, coi thông tin hình ảnh như một tiền tố ngữ cảnh (prefix context) để trả lời.
 
+#### c. Kiến trúc Dual Encoder của Topic 1 (CLIP Pretrained ViT-B/32)
+Đối với bài toán học biểu diễn và đối sánh tương đồng của Topic 1, kiến trúc **Dual Encoder** vận hành hoàn toàn tách biệt:
+```
+[ Hình ảnh ] ──► [ Image Encoder (ViT-B/32) ] ──► [ Visual Projection ] ──► [ L2 Norm ] ──┐
+                                                                                            ├──► [ Cosine Similarity ]
+[ Văn bản  ] ──► [ Text Encoder (Transformer) ] ─► [ Text Projection ] ───► [ L2 Norm ] ──┘
+```
+1. **Nhanh Thị giác (Image Encoder):**
+   - Ảnh $224 \times 224$ được chia thành $7 \times 7 = 49$ patches $32 \times 32$. Thêm token `[CLS]` tạo thành 50 tokens với chiều ẩn $d_v = 768$.
+   - Qua lớp chiếu tuyến tính $W_{\text{vision}} \in \mathbb{R}^{512 \times 768}$, tạo thành vector $512$ chiều và chuẩn hóa $L_2$.
+2. **Nhanh Ngôn ngữ (Text Encoder):**
+   - Chuỗi văn bản được token hóa thành các token IDs (tối đa 77 tokens), qua 12 tầng Transformer với chiều ẩn $d_t = 512$.
+   - Vector tại vị trí `[EOS]` qua lớp chiếu $W_{\text{text}} \in \mathbb{R}^{512 \times 512}$, tạo thành vector $512$ chiều và chuẩn hóa $L_2$.
+3. **Đối sánh tương đồng và Phân loại Zero-shot:**
+   - Ma trận tương đồng cosine $S = \hat{Z}_{\text{img}} \cdot \hat{Z}_{\text{txt}}^T$.
+   - Nhờ không gian embedding chung $512$ chiều, mô hình cho phép thực hiện Text-to-Image retrieval (đạt Recall@1 = 70.0%, Recall@5 = 100.0%, MRR = 0.8250 trên 40 ảnh thực tế) và phân loại Zero-Shot đạt độ chính xác 100.0%.
+
 ---
 
 ### 2.2 Yêu cầu minh họa: Sơ đồ kiến trúc VLM từ hình ảnh và văn bản đầu vào đến câu trả lời
@@ -227,7 +257,7 @@ Lưới 16 mẩu ảnh độc lập được trích xuất từ ảnh mẫu:
 - **Viền cam (Patch #11, #15):** Vùng không gian chứa hình vuông màu vàng.
 - **Viền xám (Patch #0, #1, #4):** Vùng nền xám nhạt hoàn toàn trống.
 
-![Lưới 16 Patches viền màu trực quan](../data/patches_grid_illustration.png)
+![Lưới 16 Patches viền màu trực quan](../data/patch_extraction_pipeline.png)
 
 ##### 3. Quy chuẩn toán học và kích thước trong công nghiệp (336x336 - CLIP/LLaVA)
 Giả sử có bức ảnh kích thước $336 \times 336$ pixel, kích thước patch $P = 14 \times 14$:

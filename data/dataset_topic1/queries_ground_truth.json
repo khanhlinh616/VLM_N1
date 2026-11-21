@@ -1,0 +1,126 @@
+[
+  {
+    "query_id": "Q01",
+    "query_text": "a cute domestic dog outdoors",
+    "difficulty": "easy",
+    "target_category": "dog",
+    "relevant_image_ids": [
+      "img_dog_01",
+      "img_dog_02",
+      "img_dog_03",
+      "img_dog_04",
+      "img_dog_05"
+    ],
+    "rationale": "Direct object match for canine pets in outdoor or natural settings."
+  },
+  {
+    "query_id": "Q02",
+    "query_text": "a feline domestic cat portrait",
+    "difficulty": "easy",
+    "target_category": "cat",
+    "relevant_image_ids": [
+      "img_cat_01",
+      "img_cat_02",
+      "img_cat_03",
+      "img_cat_04",
+      "img_cat_05"
+    ],
+    "rationale": "Clear feline category match targeting close portrait shots of cats."
+  },
+  {
+    "query_id": "Q03",
+    "query_text": "a hot baked pepperoni pizza with cheese",
+    "difficulty": "easy",
+    "target_category": "pizza",
+    "relevant_image_ids": [
+      "img_pizza_01",
+      "img_pizza_02",
+      "img_pizza_03",
+      "img_pizza_04",
+      "img_pizza_05"
+    ],
+    "rationale": "Specific food category match with standard toppings."
+  },
+  {
+    "query_id": "Q04",
+    "query_text": "a high mountain peak landscape",
+    "difficulty": "easy",
+    "target_category": "mountain",
+    "relevant_image_ids": [
+      "img_mountain_01",
+      "img_mountain_02",
+      "img_mountain_03",
+      "img_mountain_04",
+      "img_mountain_05"
+    ],
+    "rationale": "Broad nature landscape targeting mountainous topography."
+  },
+  {
+    "query_id": "Q05",
+    "query_text": "a vintage bicycle parked against a wall",
+    "difficulty": "medium",
+    "target_category": "bicycle",
+    "relevant_image_ids": [
+      "img_bicycle_01",
+      "img_bicycle_04"
+    ],
+    "rationale": "Requires distinguishing parked vintage city bicycles from trail mountain bikes."
+  },
+  {
+    "query_id": "Q06",
+    "query_text": "tropical beach with turquoise ocean water and sand",
+    "difficulty": "medium",
+    "target_category": "beach",
+    "relevant_image_ids": [
+      "img_beach_01",
+      "img_beach_02",
+      "img_beach_03",
+      "img_beach_04"
+    ],
+    "rationale": "Combines coastal water color and sandy shore attributes."
+  },
+  {
+    "query_id": "Q07",
+    "query_text": "an acoustic wooden guitar resting indoors",
+    "difficulty": "medium",
+    "target_category": "guitar",
+    "relevant_image_ids": [
+      "img_guitar_01",
+      "img_guitar_03"
+    ],
+    "rationale": "Specifies acoustic wooden instrument vs electric stage gear."
+  },
+  {
+    "query_id": "Q08",
+    "query_text": "an electric guitar on stage under concert lights",
+    "difficulty": "hard",
+    "target_category": "guitar",
+    "relevant_image_ids": [
+      "img_guitar_02",
+      "img_guitar_04"
+    ],
+    "rationale": "Distinguishes amplified electric guitars in concert lighting from acoustic wooden guitars."
+  },
+  {
+    "query_id": "Q09",
+    "query_text": "a modern motor vehicle on open asphalt road",
+    "difficulty": "hard",
+    "target_category": "car",
+    "relevant_image_ids": [
+      "img_car_01",
+      "img_car_04",
+      "img_car_05"
+    ],
+    "rationale": "Semantic distractor test: vehicle on road can potentially distract with bicycle on road."
+  },
+  {
+    "query_id": "Q10",
+    "query_text": "a mountain valley with clear reflection in lake water",
+    "difficulty": "hard",
+    "target_category": "mountain",
+    "relevant_image_ids": [
+      "img_mountain_05"
+    ],
+    "rationale": "Requires fine-grained visual attention to water reflection of mountains, avoiding dry rocky peaks."
+  }
+]

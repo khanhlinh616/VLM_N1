@@ -1,0 +1,362 @@
+[
+  {
+    "image_id": "img_dog_01",
+    "filename": "img_dog_01.jpg",
+    "file_path": "data/dataset_topic1/images/img_dog_01.jpg",
+    "category": "dog",
+    "source_caption": "A golden retriever dog sitting alertly outdoors on green grass.",
+    "width": 500,
+    "height": 375
+  },
+  {
+    "image_id": "img_dog_02",
+    "filename": "img_dog_02.jpg",
+    "file_path": "data/dataset_topic1/images/img_dog_02.jpg",
+    "category": "dog",
+    "source_caption": "A cute small dog wearing a cozy knit outfit resting indoors.",
+    "width": 500,
+    "height": 334
+  },
+  {
+    "image_id": "img_dog_03",
+    "filename": "img_dog_03.jpg",
+    "file_path": "data/dataset_topic1/images/img_dog_03.jpg",
+    "category": "dog",
+    "source_caption": "A focused dog portrait with warm sunlight on brown fur.",
+    "width": 500,
+    "height": 755
+  },
+  {
+    "image_id": "img_dog_04",
+    "filename": "img_dog_04.jpg",
+    "file_path": "data/dataset_topic1/images/img_dog_04.jpg",
+    "category": "dog",
+    "source_caption": "A playful puppy sitting on asphalt looking at the camera.",
+    "width": 500,
+    "height": 667
+  },
+  {
+    "image_id": "img_dog_05",
+    "filename": "img_dog_05.jpg",
+    "file_path": "data/dataset_topic1/images/img_dog_05.jpg",
+    "category": "dog",
+    "source_caption": "A white and golden dog in a grassy park setting.",
+    "width": 500,
+    "height": 802
+  },
+  {
+    "image_id": "img_cat_01",
+    "filename": "img_cat_01.jpg",
+    "file_path": "data/dataset_topic1/images/img_cat_01.jpg",
+    "category": "cat",
+    "source_caption": "Close-up portrait of a ginger domestic cat with vibrant eyes.",
+    "width": 500,
+    "height": 344
+  },
+  {
+    "image_id": "img_cat_02",
+    "filename": "img_cat_02.jpg",
+    "file_path": "data/dataset_topic1/images/img_cat_02.jpg",
+    "category": "cat",
+    "source_caption": "A beautiful tabby cat lying comfortably on a wooden surface.",
+    "width": 500,
+    "height": 700
+  },
+  {
+    "image_id": "img_cat_03",
+    "filename": "img_cat_03.jpg",
+    "file_path": "data/dataset_topic1/images/img_cat_03.jpg",
+    "category": "cat",
+    "source_caption": "A domestic cat wearing trendy glasses in a quirky portrait.",
+    "width": 500,
+    "height": 667
+  },
+  {
+    "image_id": "img_cat_04",
+    "filename": "img_cat_04.jpg",
+    "file_path": "data/dataset_topic1/images/img_cat_04.jpg",
+    "category": "cat",
+    "source_caption": "An alert gray cat looking sideways with focused attention.",
+    "width": 500,
+    "height": 966
+  },
+  {
+    "image_id": "img_cat_05",
+    "filename": "img_cat_05.jpg",
+    "file_path": "data/dataset_topic1/images/img_cat_05.jpg",
+    "category": "cat",
+    "source_caption": "A relaxed cat stretching lazily in warm morning light.",
+    "width": 500,
+    "height": 667
+  },
+  {
+    "image_id": "img_bicycle_01",
+    "filename": "img_bicycle_01.jpg",
+    "file_path": "data/dataset_topic1/images/img_bicycle_01.jpg",
+    "category": "bicycle",
+    "source_caption": "A vintage road bicycle parked against a textured rustic wall.",
+    "width": 500,
+    "height": 333
+  },
+  {
+    "image_id": "img_bicycle_02",
+    "filename": "img_bicycle_02.jpg",
+    "file_path": "data/dataset_topic1/images/img_bicycle_02.jpg",
+    "category": "bicycle",
+    "source_caption": "A rugged mountain bike geared up on a scenic outdoor trail.",
+    "width": 500,
+    "height": 353
+  },
+  {
+    "image_id": "img_bicycle_03",
+    "filename": "img_bicycle_03.jpg",
+    "file_path": "data/dataset_topic1/images/img_bicycle_03.jpg",
+    "category": "bicycle",
+    "source_caption": "An urban commuter bicycle resting beside a modern city street.",
+    "width": 500,
+    "height": 333
+  },
+  {
+    "image_id": "img_bicycle_04",
+    "filename": "img_bicycle_04.jpg",
+    "file_path": "data/dataset_topic1/images/img_bicycle_04.jpg",
+    "category": "bicycle",
+    "source_caption": "A classic city cruiser bicycle parked near architectural arches.",
+    "width": 500,
+    "height": 277
+  },
+  {
+    "image_id": "img_bicycle_05",
+    "filename": "img_bicycle_05.jpg",
+    "file_path": "data/dataset_topic1/images/img_bicycle_05.jpg",
+    "category": "bicycle",
+    "source_caption": "A stylish yellow bicycle parked on an urban pavement.",
+    "width": 500,
+    "height": 333
+  },
+  {
+    "image_id": "img_car_01",
+    "filename": "img_car_01.jpg",
+    "file_path": "data/dataset_topic1/images/img_car_01.jpg",
+    "category": "car",
+    "source_caption": "A sleek modern sports car parked on an open highway asphalt.",
+    "width": 500,
+    "height": 333
+  },
+  {
+    "image_id": "img_car_02",
+    "filename": "img_car_02.jpg",
+    "file_path": "data/dataset_topic1/images/img_car_02.jpg",
+    "category": "car",
+    "source_caption": "A classic vintage automobile with polished chrome details.",
+    "width": 500,
+    "height": 333
+  },
+  {
+    "image_id": "img_car_03",
+    "filename": "img_car_03.jpg",
+    "file_path": "data/dataset_topic1/images/img_car_03.jpg",
+    "category": "car",
+    "source_caption": "A modern muscle car with striking body lines and dark trim.",
+    "width": 500,
+    "height": 333
+  },
+  {
+    "image_id": "img_car_04",
+    "filename": "img_car_04.jpg",
+    "file_path": "data/dataset_topic1/images/img_car_04.jpg",
+    "category": "car",
+    "source_caption": "An aggressive high performance sports car parked outdoors.",
+    "width": 500,
+    "height": 281
+  },
+  {
+    "image_id": "img_car_05",
+    "filename": "img_car_05.jpg",
+    "file_path": "data/dataset_topic1/images/img_car_05.jpg",
+    "category": "car",
+    "source_caption": "A luxury sedan automobile on a city road during dusk.",
+    "width": 500,
+    "height": 333
+  },
+  {
+    "image_id": "img_beach_01",
+    "filename": "img_beach_01.jpg",
+    "file_path": "data/dataset_topic1/images/img_beach_01.jpg",
+    "category": "beach",
+    "source_caption": "A tropical sandy beach with turquoise ocean waves under sunshine.",
+    "width": 500,
+    "height": 332
+  },
+  {
+    "image_id": "img_beach_02",
+    "filename": "img_beach_02.jpg",
+    "file_path": "data/dataset_topic1/images/img_beach_02.jpg",
+    "category": "beach",
+    "source_caption": "A peaceful coastline with gentle turquoise water and golden sand.",
+    "width": 500,
+    "height": 750
+  },
+  {
+    "image_id": "img_beach_03",
+    "filename": "img_beach_03.jpg",
+    "file_path": "data/dataset_topic1/images/img_beach_03.jpg",
+    "category": "beach",
+    "source_caption": "White sand dunes bordering the deep blue ocean along the coast.",
+    "width": 500,
+    "height": 647
+  },
+  {
+    "image_id": "img_beach_04",
+    "filename": "img_beach_04.jpg",
+    "file_path": "data/dataset_topic1/images/img_beach_04.jpg",
+    "category": "beach",
+    "source_caption": "Sunny tropical paradise with palm trees and calm sea water.",
+    "width": 500,
+    "height": 333
+  },
+  {
+    "image_id": "img_beach_05",
+    "filename": "img_beach_05.jpg",
+    "file_path": "data/dataset_topic1/images/img_beach_05.jpg",
+    "category": "beach",
+    "source_caption": "A scenic sandy beach coastline receding toward distant cliffs.",
+    "width": 500,
+    "height": 333
+  },
+  {
+    "image_id": "img_mountain_01",
+    "filename": "img_mountain_01.jpg",
+    "file_path": "data/dataset_topic1/images/img_mountain_01.jpg",
+    "category": "mountain",
+    "source_caption": "Dramatic jagged mountain peak rising against a dramatic cloudy sky.",
+    "width": 500,
+    "height": 333
+  },
+  {
+    "image_id": "img_mountain_02",
+    "filename": "img_mountain_02.jpg",
+    "file_path": "data/dataset_topic1/images/img_mountain_02.jpg",
+    "category": "mountain",
+    "source_caption": "Snow-capped alpine mountain summit illuminated under cold starry sky.",
+    "width": 500,
+    "height": 334
+  },
+  {
+    "image_id": "img_mountain_03",
+    "filename": "img_mountain_03.jpg",
+    "file_path": "data/dataset_topic1/images/img_mountain_03.jpg",
+    "category": "mountain",
+    "source_caption": "Rugged rocky mountain landscape with sharp ridges and deep valleys.",
+    "width": 500,
+    "height": 333
+  },
+  {
+    "image_id": "img_mountain_04",
+    "filename": "img_mountain_04.jpg",
+    "file_path": "data/dataset_topic1/images/img_mountain_04.jpg",
+    "category": "mountain",
+    "source_caption": "Sunlight breaking across high mountain peaks and evergreen forests.",
+    "width": 500,
+    "height": 331
+  },
+  {
+    "image_id": "img_mountain_05",
+    "filename": "img_mountain_05.jpg",
+    "file_path": "data/dataset_topic1/images/img_mountain_05.jpg",
+    "category": "mountain",
+    "source_caption": "Serene mountain valley with towering granite rocks reflected in lake water.",
+    "width": 500,
+    "height": 334
+  },
+  {
+    "image_id": "img_pizza_01",
+    "filename": "img_pizza_01.jpg",
+    "file_path": "data/dataset_topic1/images/img_pizza_01.jpg",
+    "category": "pizza",
+    "source_caption": "A hot baked pepperoni pizza with bubbly melted mozzarella cheese.",
+    "width": 500,
+    "height": 333
+  },
+  {
+    "image_id": "img_pizza_02",
+    "filename": "img_pizza_02.jpg",
+    "file_path": "data/dataset_topic1/images/img_pizza_02.jpg",
+    "category": "pizza",
+    "source_caption": "A wood-fired pizza with fresh toppings and herbs on rustic wood.",
+    "width": 500,
+    "height": 750
+  },
+  {
+    "image_id": "img_pizza_03",
+    "filename": "img_pizza_03.jpg",
+    "file_path": "data/dataset_topic1/images/img_pizza_03.jpg",
+    "category": "pizza",
+    "source_caption": "A cheesy pizza served on a wooden board with crust charred to perfection.",
+    "width": 500,
+    "height": 667
+  },
+  {
+    "image_id": "img_pizza_04",
+    "filename": "img_pizza_04.jpg",
+    "file_path": "data/dataset_topic1/images/img_pizza_04.jpg",
+    "category": "pizza",
+    "source_caption": "Fresh Italian Margherita pizza with basil leaves and tomato sauce.",
+    "width": 500,
+    "height": 334
+  },
+  {
+    "image_id": "img_pizza_05",
+    "filename": "img_pizza_05.jpg",
+    "file_path": "data/dataset_topic1/images/img_pizza_05.jpg",
+    "category": "pizza",
+    "source_caption": "A whole gourmet pizza loaded with cheese slices and seasonings.",
+    "width": 500,
+    "height": 331
+  },
+  {
+    "image_id": "img_guitar_01",
+    "filename": "img_guitar_01.jpg",
+    "file_path": "data/dataset_topic1/images/img_guitar_01.jpg",
+    "category": "guitar",
+    "source_caption": "An acoustic wooden guitar resting indoors on a stand.",
+    "width": 500,
+    "height": 333
+  },
+  {
+    "image_id": "img_guitar_02",
+    "filename": "img_guitar_02.jpg",
+    "file_path": "data/dataset_topic1/images/img_guitar_02.jpg",
+    "category": "guitar",
+    "source_caption": "An electric guitar on a concert stage bathed in dramatic stage lighting.",
+    "width": 500,
+    "height": 333
+  },
+  {
+    "image_id": "img_guitar_03",
+    "filename": "img_guitar_03.jpg",
+    "file_path": "data/dataset_topic1/images/img_guitar_03.jpg",
+    "category": "guitar",
+    "source_caption": "Close-up detail of guitar body, strings, and wooden craftsmanship.",
+    "width": 500,
+    "height": 333
+  },
+  {
+    "image_id": "img_guitar_04",
+    "filename": "img_guitar_04.jpg",
+    "file_path": "data/dataset_topic1/images/img_guitar_04.jpg",
+    "category": "guitar",
+    "source_caption": "A classic solid-body electric guitar placed against a dark background.",
+    "width": 500,
+    "height": 750
+  },
+  {
+    "image_id": "img_guitar_05",
+    "filename": "img_guitar_05.jpg",
+    "file_path": "data/dataset_topic1/images/img_guitar_05.jpg",
+    "category": "guitar",
+    "source_caption": "Headstock and tuning pegs of a musical string instrument.",
+    "width": 500,
+    "height": 333
+  }
+]

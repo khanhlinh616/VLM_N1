@@ -1,5 +1,6 @@
 # Common ignores
 __pycache__/
+.pytest_cache/
 *.pyc
 *.pyo
 *.pyd
@@ -28,3 +29,5 @@ virtualenv/
 results/*
 checkpoints/*
 figures/*
+
+!requirements.txt

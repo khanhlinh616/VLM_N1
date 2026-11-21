@@ -1,12 +1,17 @@
 """Bộ kiểm thử đơn vị và tích hợp cho hệ thống Vision-Language Model (VLM).
 
 Tuân thủ Definition of Done: Code chạy, Test passed, đánh giá tự động.
+Bao gồm:
+1. 7 test nguyên bản (VisionEncoder, MLPProjector, RealisticMiniVLM, extract_patches, zero_emojis, LoRA, POPE).
+2. 3 test bổ sung Topic 1 (CLIP Dual Encoder logic, InfoNCE loss properties, Retrieval metrics).
 """
 
+import os
 import sys
 from pathlib import Path
 import pytest
 import torch
+import torch.nn.functional as F
 
 # Đảm bảo import được module trong package src/
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -22,6 +27,10 @@ from src.vlm_utils import (
     LoRALinear,
     get_pope_benchmark_data,
     get_controlled_benchmark_results,
+)
+from src.topic1_clip import (
+    symmetric_infonce_loss,
+    run_text_to_image_retrieval,
 )
 
 
@@ -50,9 +59,9 @@ def test_realistic_mini_vlm_forward():
     model = RealisticMiniVLM(vocab_size=len(VOCAB), d_v=64, d_llm=64)
     dummy_img = torch.randn(1, 3, 64, 64)
     prompt_ids = torch.tensor([[4, 6, 7, 12, 13, 14]], dtype=torch.long)  # 'hình tam giác màu gì ?'
-    
+
     logits, attn_weights, n_vis, n_text = model(dummy_img, prompt_ids)
-    
+
     seq_len = n_vis + n_text
     assert n_vis == 16, f"Số visual tokens phải là 16, thực tế: {n_vis}"
     assert n_text == 6, f"Số text tokens phải là 6, thực tế: {n_text}"
@@ -145,8 +154,100 @@ def test_benchmark_data_integrity():
     expected_splits = ["POPE-Random", "POPE-Popular", "POPE-Adversarial"]
     for s in expected_splits:
         assert s in pope_data, f"POPE phải chứa tập con {s}"
-    
+
     controlled_results = get_controlled_benchmark_results()
     assert len(controlled_results) == 4, "Bộ kiểm thử có kiểm soát phải gồm đủ 4 nhóm tác vụ"
     total_samples = sum(item["Số mẫu"] for item in controlled_results)
     assert total_samples == 20, f"Tổng số mẫu kiểm thử phải là 20, thực tế: {total_samples}"
+
+
+# --- BỔ SUNG CÁC TEST CHO TOPIC 1 (DUAL ENCODER, CONTRASTIVE LOSS, RETRIEVAL) ---
+
+def test_dual_encoder_normalization_and_similarity():
+    """Kiểm thử tính chất hình học của không gian biểu diễn chung Topic 1:
+    - Chuẩn hóa L2: Chuẩn của mỗi vector embedding phải bằng 1.0 (+-1e-5).
+    - Cosine similarity của hai vector trực giao phải bằng 0.
+    - Cosine similarity của hai vector đồng hướng phải bằng 1.
+    """
+    raw_img_embeds = torch.tensor([
+        [3.0, 4.0, 0.0],
+        [0.0, 0.0, 5.0],
+    ])
+    raw_txt_embeds = torch.tensor([
+        [6.0, 8.0, 0.0],
+        [1.0, 0.0, 0.0],
+    ])
+
+    norm_img = F.normalize(raw_img_embeds, p=2, dim=-1)
+    norm_txt = F.normalize(raw_txt_embeds, p=2, dim=-1)
+
+    # Kiểm tra chuẩn L2 = 1.0
+    for vec in norm_img:
+        assert torch.allclose(vec.norm(p=2), torch.tensor(1.0), atol=1e-5)
+    for vec in norm_txt:
+        assert torch.allclose(vec.norm(p=2), torch.tensor(1.0), atol=1e-5)
+
+    sim = torch.matmul(norm_img, norm_txt.t())
+    # Cặp 0-0 cùng hướng: sim = 1.0
+    assert torch.allclose(sim[0, 0], torch.tensor(1.0), atol=1e-4)
+    # Cặp 1-0 trực giao: sim = 0.0
+    assert torch.allclose(sim[1, 0], torch.tensor(0.0), atol=1e-4)
+
+
+def test_contrastive_loss_properties():
+    """Kiểm thử hàm symmetric_infonce_loss:
+    - Tính đối xứng: loss = (loss_i2t + loss_t2i) / 2
+    - Khi các cặp đường chéo trùng khớp hoàn toàn và trực giao với các mẫu khác -> loss cực tiểu.
+    - Lỗi Shape mismatch phải được bắt ngoại lệ ValueError.
+    """
+    # 3 cặp trực giao lẫn nhau: ma trận tương đồng là Identity
+    eye_embeds = torch.eye(4)
+    loss, loss_i2t, loss_t2i, logits = symmetric_infonce_loss(eye_embeds, eye_embeds, temperature=0.1)
+
+    # Tính đối xứng
+    assert torch.allclose(loss, (loss_i2t + loss_t2i) / 2.0)
+    # Với ma trận đường chéo rõ ràng, loss đối sánh phải rất nhỏ (< 0.05)
+    assert loss.item() < 0.05, f"InfoNCE loss với cặp hoàn hảo phải rất nhỏ, thực tế: {loss.item()}"
+
+    # Kiểm tra bắt lỗi shape mismatch
+    mismatch_img = torch.randn(3, 8)
+    mismatch_txt = torch.randn(4, 8)
+    with pytest.raises(ValueError):
+        symmetric_infonce_loss(mismatch_img, mismatch_txt)
+
+
+def test_retrieval_recall_computation():
+    """Kiểm thử tính toán chỉ số Recall@1, Recall@5 và MRR trong run_text_to_image_retrieval."""
+    # Tạo 4 ảnh và 2 query giả lập với thứ hạng xác định trước
+    image_embeds = torch.eye(4)
+    image_ids = ["img_0", "img_1", "img_2", "img_3"]
+
+    # Query 0 gần nhất với img_0 (Rank 1 -> Hit@1, Hit@5, RR=1.0)
+    # Query 1 gần nhất với img_3 (Rank 1), nhưng relevant là img_1 (đứng thứ 2 -> Hit@1=False, Hit@5=True, RR=0.5)
+    query_embeds = torch.tensor([
+        [1.0, 0.0, 0.0, 0.0],
+        [0.1, 0.8, 0.0, 0.9],
+    ])
+
+    queries_metadata = [
+        {
+            "query_id": "Q0",
+            "query_text": "query zero",
+            "relevant_image_ids": ["img_0"],
+        },
+        {
+            "query_id": "Q1",
+            "query_text": "query one",
+            "relevant_image_ids": ["img_1"],
+        },
+    ]
+
+    df, metrics = run_text_to_image_retrieval(
+        image_embeds, query_embeds, image_ids, queries_metadata, top_k=5
+    )
+
+    assert metrics["total_queries"] == 2
+    assert metrics["text_to_image_recall_at_1"] == 0.5  # 1 trong 2 query trúng Top-1
+    assert metrics["text_to_image_recall_at_5"] == 1.0  # Cả 2 query đều trúng Top-5
+    assert metrics["text_to_image_mrr"] == 0.75         # Mean([1.0, 0.5]) = 0.75
+    assert len(df) == 2
