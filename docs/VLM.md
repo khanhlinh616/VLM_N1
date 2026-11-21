@@ -1,654 +1,472 @@
-# Nghiên cứu Chuyên sâu & Báo cáo Thực nghiệm: Vision-Language Models (VLM)
+# Nghiên cứu Chuyên sâu & Báo cáo Thực nghiệm: Vision-Language Models (VLMs)
+# Chuyên đề: Học biểu diễn và đối sánh ảnh–văn bản (Dual Encoder & Contrastive Learning)
 
-## Bảng tổng quan dàn ý nội dung và yêu cầu minh họa
-
-| STT | Các mục | Nội dung sinh viên cần trình bày | Yêu cầu minh họa |
-|:---:|---|---|---|
-| **1** | **Giới thiệu** | VLM là gì? Phân biệt Computer Vision, LLM và VLM. Vai trò của mô hình đa phương thức. | Ví dụ các tác vụ: mô tả ảnh, hỏi đáp hình ảnh, đọc tài liệu, nhận diện nội dung. |
-| **2** | **Nền tảng kiến trúc** | Các thành phần chính: Vision Encoder, Projector/Adapter và Language Model. Cách kết nối thông tin thị giác với ngôn ngữ. | Sơ đồ kiến trúc VLM từ hình ảnh và văn bản đầu vào đến câu trả lời. |
-| **3** | **Xử lý dữ liệu hình ảnh và văn bản** | Image Preprocessing, Image Patches/Crops, Tokenization và Embedding. Cách chuyển đổi hình ảnh và văn bản thành biểu diễn mà mô hình có thể xử lý. | Minh họa quá trình chia ảnh thành patches và chuyển văn bản thành token. |
-| **4** | **Nguyên lý hoạt động** | Image Encoding, Text Encoding, Multimodal Fusion và Vision-Language Alignment. Cách mô hình liên kết nội dung hình ảnh với ngôn ngữ. | Minh họa một hình ảnh kết hợp prompt và quá trình tạo câu trả lời. |
-| **5** | **Các giai đoạn huấn luyện** | Vision-Language Pretraining, Image-Text Contrastive Learning, Image-Text Matching và Multimodal Instruction Tuning. Giới thiệu các phương pháp ở mức ý tưởng. | Sơ đồ mục tiêu, dữ liệu đầu vào và kết quả của từng giai đoạn. |
-| **6** | **Quá trình sinh phản hồi** | Cách VLM tiếp nhận hình ảnh và prompt, xử lý thông tin đa phương thức và sinh phản hồi. Vai trò của Autoregressive Generation và Decoding. | Cùng một hình ảnh với các prompt khác nhau và kết quả tương ứng. |
-| **7** | **Khả năng của VLM** | Visual Question Answering (VQA), Image Captioning, OCR, Visual Reasoning và Document Understanding. | Thử nghiệm nhiều tác vụ trên cùng một hoặc nhiều hình ảnh. |
-| **8** | **Cách thích nghi và ứng dụng VLM** | Prompting, Fine-tuning, Parameter-Efficient Fine-Tuning (PEFT/LoRA) và Retrieval-Augmented Generation cho dữ liệu đa phương thức. | Bảng so sánh phương pháp, dữ liệu cần có và trường hợp sử dụng. |
-| **9** | **Hạn chế và đánh giá** | Hallucination, hạn chế nhận diện chi tiết, độ phân giải hình ảnh, thiên lệch dữ liệu và giới hạn suy luận thị giác. Các phương pháp đánh giá chất lượng VLM. | Một ví dụ mô hình mô tả sai hình ảnh và cách kiểm chứng. |
-| **10** | **Demo và kết luận** | Thực nghiệm VLM trên các tác vụ đã chọn, tổng hợp kết quả, đánh giá khả năng và phân tích lỗi. | Bảng kết quả, hình ảnh đầu vào, câu trả lời đầu ra và phân tích lỗi. |
+Tài liệu này cung cấp báo cáo nghiên cứu và thực nghiệm toàn diện về **Vision-Language Models (VLMs)** theo đúng chuẩn đề cương **Topic 1**. Để đảm bảo tính phân định rành mạch về mặt học thuật và kiến trúc, tài liệu được kết cấu thành hai phần rõ rệt:
+- **PHẦN I (TRỌNG TÂM ĐỀ TÀI):** Tập trung vào bản chất toán học, kiến trúc Mạng mã hóa kép (Dual Encoder / Bi-encoder), Không gian biểu diễn chung (Shared Multimodal Embedding Space), Học tương phản (Contrastive Learning - Symmetric InfoNCE Loss) qua mô hình `openai/clip-vit-base-patch32`, kèm toàn bộ số liệu thực nghiệm định lượng trên tập dữ liệu 40 ảnh chụp thực tế và 10 truy vấn phân tầng.
+- **PHẦN II (MỞ RỘNG ĐỐI CHIẾU):** Mở rộng đối chiếu từ mô hình đối sánh (Discriminative/Contrastive VLM) sang mô hình tạo sinh đa phương thức lớn (Generative Large Vision-Language Models — LVLMs như LLaVA, BLIP-2) nhằm làm rõ sự khác biệt về kiến trúc 3 khối, cơ chế giải mã tự hồi quy (Autoregressive Decoding), các giai đoạn huấn luyện (Pre-alignment, Instruction Tuning), kỹ thuật thích nghi (LoRA, Multimodal RAG) và vấn đề ảo giác vật thể (Object Hallucination & POPE benchmark).
 
 ---
 
-## 1. Giới thiệu
+# PHẦN I: TRỌNG TÂM TOPIC 1 — HỌC BIỂU DIỄN VÀ ĐỐI SÁNH ẢNH–VĂN BẢN (DUAL ENCODER / CLIP)
 
-### 1.1 Nội dung sinh viên cần trình bày
+## 1. Semantic Gap và Bản chất bài toán liên kết ảnh–văn bản
 
-#### a. VLM là gì?
-**Vision-Language Model (VLM)** — hay mô hình thị giác - ngôn ngữ lớn — là lớp mô hình trí tuệ nhân tạo đa phương thức có khả năng tiếp nhận, thấu hiểu, liên kết và suy luận đồng thời trên cả hai dạng dữ liệu cơ bản: **Hình ảnh (Visual)** và **Văn bản (Language)**. 
+### 1.1 Khoảng cách ngữ nghĩa (Semantic Gap)
+Trong lĩnh vực trí tuệ nhân tạo, **Khoảng cách ngữ nghĩa (Semantic Gap)** là sự sai lệch bản chất giữa biểu diễn dữ liệu mức thấp (low-level sensory data) và khái niệm ngữ nghĩa mức cao (high-level semantic concepts):
+- **Dữ liệu hình ảnh:** Là các ma trận điểm ảnh (pixels) với giá trị cường độ ánh sáng $X \in \mathbb{R}^{H \times W \times C}$. Máy tính chỉ nhìn thấy các con số rời rạc phản ánh độ sáng và màu sắc, hoàn toàn không có ý niệm trừu tượng về "con mèo", "bãi biển" hay "chiếc xe đạp".
+- **Dữ liệu văn bản:** Là chuỗi các ký hiệu ngôn ngữ biểu diễn khái niệm trừu tượng, rời rạc và cô đọng do con người sáng tạo qua hàng nghìn năm văn hóa.
 
-Khác với các hệ thống AI trước đây chỉ xử lý một phương thức đơn lẻ, VLM lấy ngôn ngữ tự nhiên làm "giao diện tư duy và giao tiếp", cho phép con người trò chuyện, đặt câu hỏi tự do và yêu cầu mô hình phân tích sâu sắc nội dung trong thế giới thị giác.
+Mục tiêu cốt lõi của Topic 1 là giải quyết Semantic Gap bằng cách xây dựng một hàm ánh xạ toán học đưa cả hai miền biểu diễn này vào một không gian hình học đa chiều chung, tại đó khoảng cách giữa hai vector phản ánh chính xác sự tương đồng ngữ nghĩa trong đời thực.
 
-#### b. Phân biệt Computer Vision (CV), LLM và VLM
-Quá trình tiến hóa của AI từ đơn phương thức đến đa phương thức được thể hiện qua ba giai đoạn:
+### 1.2 Phân biệt Computer Vision truyền thống, LLM và VLM
+Quá trình tiến hóa từ hệ thống đơn phương thức (unimodal) sang đa phương thức (multimodal) được thể hiện qua ba mô hình tiêu biểu:
 
-1. **Computer Vision truyền thống (CV):**
-   - *Đặc điểm:* Tiếp nhận đầu vào là điểm ảnh (pixel) và dự đoán nhãn trong một tập hữu hạn đóng (closed-set classification, ví dụ: 1.000 lớp ImageNet, 80 lớp COCO) hoặc tọa độ hộp bao (bounding box).
-   - *Hạn chế:* Không có khả năng hiểu ngữ cảnh phức tạp, không biết giải thích nguyên nhân và hoàn toàn không thể đàm thoại ngôn ngữ mở với con người.
-2. **Mô hình Ngôn ngữ Lớn (LLM):**
-   - *Đặc điểm:* Tiếp nhận và sinh văn bản tự nhiên, sở hữu tri thức rộng lớn và khả năng suy luận logic xuất sắc (như GPT-4, LLaMA, Qwen).
-   - *Hạn chế:* Hoàn toàn "mù" với thế giới vật lý thực tế, chỉ thao tác trên các ký hiệu văn bản thuần túy (Symbol Grounding Problem).
-3. **Mô hình Thị giác - Ngôn ngữ (VLM):**
-   - *Đặc điểm:* Hợp nhất năng lực "nhìn" của Computer Vision và "bộ não tư duy" của LLM.
-   - *Đột phá:* Mở rộng không gian đầu ra thành ngôn ngữ tự nhiên mở (open-ended language generation), cho phép phân tích, lập luận và suy diễn dựa trên nội dung hình ảnh thực tế.
-
-| Tiêu chí so sánh | Computer Vision truyền thống (CV) | Mô hình Ngôn ngữ Lớn (LLM) | Mô hình Thị giác - Ngôn ngữ (VLM) |
-|---|---|---|---|
-| **Dữ liệu đầu vào** | Chỉ có Hình ảnh / Video | Chỉ có Văn bản (Text / Code) | **Cả Hình ảnh / Video VÀ Văn bản** |
-| **Dữ liệu đầu ra** | Nhãn phân loại, Mask, Tọa độ hộp | Chuỗi văn bản tiếp theo | **Văn bản phân tích, tọa độ vật thể, lời giải** |
-| **Không gian nhãn** | Không gian đóng (Closed-set) | Không gian mở (Open-ended) | **Không gian mở đa phương thức** |
-| **Cơ chế suy luận** | Trích xuất đặc trưng hình học/màu sắc | Dự đoán token tiếp theo (Next-token) | **Suy luận ngôn ngữ có điều kiện thị giác** |
-| **Mô hình tiêu biểu** | ResNet-50, YOLOv8, Mask R-CNN | GPT-3.5, LLaMA-3, Qwen-2.5 | **LLaVA, Qwen2-VL, BLIP-2, GPT-4o** |
-
-#### c. Vai trò của mô hình đa phương thức
-Thế giới con người vận hành dựa trên đa giác quan. Sự ra đời của VLM đóng vai trò bước ngoặt:
-- **Phá vỡ rào cản đơn thức (Grounding):** Gắn kết từ ngữ trừu tượng trong văn bản với thực thể thị giác cụ thể ngoài đời thực.
-- **Mắt thần cho trí tuệ nhân tạo:** Tự động hóa những tác vụ đòi hỏi sự kết hợp giữa tri giác và lập luận: đọc hiểu hóa đơn kế toán, chẩn đoán ảnh chụp y khoa (X-ray, MRI), hỗ trợ người khiếm thị nhận biết môi trường, và làm bộ não nhận thức cho robot tự hành (Embodied AI).
-
-#### d. Phân định phạm vi học thuật: Topic 1 (VLM Dual Encoder) vs Topic LVLM (Generative MLLM)
-Cần phân định rành mạch hai trường phái mô hình đa phương thức:
-1. **Topic 1: Vision-Language Models (VLMs) — Học biểu diễn và đối sánh ảnh - văn bản (Trọng tâm đề tài):**
-   - *Kiến trúc nền tảng:* **Dual Encoder** gồm hai nhánh tính toán song song, độc lập: Image Encoder (ViT-B/32) và Text Encoder (Transformer).
-   - *Cơ chế biểu diễn:* Ánh xạ vector đặc trưng của cả hai phương thức vào cùng một không gian ẩn đa chiều ($D=512$), chuẩn hóa $L_2$ và đo độ tương đồng qua hàm Cosine Similarity.
-   - *Hàm mất mát:* Contrastive Learning đối xứng (**Symmetric InfoNCE Loss**).
-   - *Đầu ra và tác vụ cốt lõi:* Điểm tương đồng ngữ nghĩa, xếp hạng truy xuất ảnh - văn bản hai chiều (Text-to-Image và Image-to-Text Retrieval), phân loại không cần mẫu huấn luyện (Zero-Shot Classification).
-2. **Topic Large Vision-Language Models (LVLMs) — Mô hình sinh đa phương thức tự hồi quy (Hợp phần mở rộng):**
-   - *Kiến trúc nền tảng:* Vision Encoder + Modality Connector (MLP/Q-Former) + LLM Decoder.
-   - *Cơ chế biểu diễn:* Chuyển đổi các patch ảnh thành chuỗi Visual Tokens để nạp trực tiếp vào ngữ cảnh của LLM.
-   - *Hàm mất mát:* Next-token Cross-Entropy Loss (tự hồi quy).
-   - *Đầu ra và tác vụ cốt lõi:* Sinh câu trả lời văn bản tự do, hỏi đáp thị giác (VQA), đàm thoại đa phương thức.
+| Tiêu chí so sánh | Computer Vision truyền thống (CV) | Mô hình Ngôn ngữ Lớn (LLM) | Vision-Language Models (VLM Topic 1) |
+| :--- | :--- | :--- | :--- |
+| **Dữ liệu đầu vào** | Điểm ảnh thô $X \in \mathbb{R}^{H \times W \times C}$ | Chuỗi token văn bản $T = [t_1, \dots, t_m]$ | **Cả Hình ảnh VÀ Văn bản** |
+| **Không gian biểu diễn** | Trích xuất đặc trưng hình học/màu sắc cục bộ | Không gian ẩn ngôn ngữ (Language Embeddings) | **Không gian nhúng chung thống nhất $\mathbb{S}^{D-1}$** |
+| **Không gian nhãn** | Không gian đóng cố định (Closed-set: 1000 lớp ImageNet) | Không gian từ vựng mở (Open-ended Vocab) | **Không gian khái niệm mở (Open-vocabulary)** |
+| **Cơ chế suy luận** | Tích chập CNN / Phân loại Softmax tĩnh | Dự đoán token tiếp theo (Next-token prediction) | **Đo độ tương đồng Cosine giữa 2 vector** |
+| **Tác vụ cốt lõi** | Phân loại ảnh, định vị vật thể, phân vùng | Sinh văn bản, hội thoại, dịch thuật | **Truy xuất hai chiều (Retrieval), Zero-shot Classification** |
+| **Mô hình đại diện** | ResNet-50, VGG-16, YOLO | GPT-3, LLaMA-3, Qwen-2.5 | **CLIP (ViT-B/32), SigLIP, ALIGN** |
 
 ---
 
-### 1.2 Yêu cầu minh họa: Ví dụ các tác vụ VLM
+## 2. Kiến trúc Mạng mã hóa kép (Dual Encoder / Bi-Encoder)
 
-Để đảm bảo tính rõ ràng và không gặp lỗi dính/tràn chữ (text overflow) khi hiển thị đồ họa, các câu hỏi (Prompt) và câu trả lời (Phản hồi của VLM) được tách biệt hoàn toàn khỏi ảnh và trình bày chi tiết theo từng mục tác vụ độc lập dưới đây:
+Khác biệt hoàn toàn với các kiến trúc kết hợp sâu (Cross-Attention hoặc Fusion Decoder), kiến trúc **Dual Encoder** của Topic 1 vận hành bằng hai nhánh mạng độc lập song song:
 
-#### 1.2.1 Tác vụ 1: Image Captioning (Mô tả nội dung tự do)
-- **Hình ảnh đầu vào:**
+```
+[ Hình ảnh X ∈ ℝ^{3 x 224 x 224} ]                [ Văn bản Prompt T ]
+             │                                              │
+             ▼                                              ▼
+ ┌───────────────────────┐                      ┌───────────────────────┐
+ │     Image Encoder     │                      │     Text Encoder      │
+ │       (ViT-B/32)      │                      │     (Transformer)     │
+ │ 49 patches 32x32+CLS  │                      │   BPE 77 tokens max   │
+ └───────────────────────┘                      └───────────────────────┘
+             │                                              │
+             ▼                                              ▼
+    h_I ∈ ℝ^{768}                                  h_T ∈ ℝ^{512}
+             │                                              │
+             ▼                                              ▼
+ ┌───────────────────────┐                      ┌───────────────────────┐
+ │ Visual Projection W_I │                      │  Text Projection W_T  │
+ │     (768 ──► 512)     │                      │     (512 ──► 512)     │
+ └───────────────────────┘                      └───────────────────────┘
+             │                                              │
+             ▼                                              ▼
+     e_I = h_I · W_I                                e_T = h_T · W_T
+             │                                              │
+             ▼                                              ▼
+ ┌───────────────────────┐                      ┌───────────────────────┐
+ │     L2 Normalize      │                      │     L2 Normalize      │
+ │  ê_I = e_I / ‖e_I‖_2  │                      │  ê_T = e_T / ‖e_T‖_2  │
+ └───────────────────────┘                      └───────────────────────┘
+             │                                              │
+             └──────────────────────┬───────────────────────┘
+                                    ▼
+                 [ Cosine Similarity: S = ê_I · ê_T^T ]
+                                    │
+                                    ▼
+       [ Xếp hạng Truy xuất Top-K / Phân loại Zero-Shot ]
+```
 
-  ![Ảnh Hình học](../data/sample_geometry.png)
+### 2.1 Nhánh Thị giác (Image Encoder — ViT-B/32)
+1. Ảnh đầu vào $X \in \mathbb{R}^{3 \times 224 \times 224}$ được chia thành lưới không gian $7 \times 7 = 49$ patches độc lập, mỗi patch có kích thước $32 \times 32 \times 3 = 3072$ giá trị pixel.
+2. Mỗi patch được duỗi phẳng và chiếu tuyến tính sang vector ẩn chiều $d_v = 768$.
+3. Một token học được `[CLS]` được chèn vào vị trí đầu tiên, kết hợp với 1D Positional Embedding học được, tạo thành chuỗi 50 tokens: $Z_0 \in \mathbb{R}^{50 \times 768}$.
+4. Chuỗi token đi qua 12 khối Transformer Encoder gồm Multi-Head Self-Attention (12 heads) và MLP.
+5. Vector đầu ra tại vị trí token `[CLS]` được trích xuất làm vector biểu diễn toàn cục của ảnh: $h_I \in \mathbb{R}^{768}$.
+6. Vector $h_I$ qua ma trận chiếu tuyến tính $W_I \in \mathbb{R}^{768 \times 512}$ để chuyển về số chiều chung:
+   $$e_I = h_I W_I \in \mathbb{R}^{512}$$
 
-- **Prompt câu hỏi:**
-  > *"Mô tả tổng quan bố cục và các vật thể trong bức ảnh."*
-- **Phản hồi của VLM:**
-  > *"Ảnh gồm hình tròn đỏ ở góc trên phải, tam giác xanh lá ở góc dưới trái và hình vuông vàng ở góc dưới phải trên nền xám nhạt."*
-- **Phân tích kỹ thuật & Đánh giá:**
-  - Mô hình tiếp nhận toàn bộ các visual tokens và tự động tổng hợp thông tin không gian.
-  - Nhận diện đầy đủ 3 thực thể cùng thuộc tính màu sắc và vị trí tương đối mà không cần câu hỏi gợi ý.
+### 2.2 Nhánh Ngôn ngữ (Text Encoder — Transformer)
+1. Chuỗi văn bản đầu vào được phân rã thành các subwords qua thuật toán Byte-Pair Encoding (BPE) với từ vựng 49.408 tokens, bổ sung token bắt đầu `[SOS]` và kết thúc `[EOS]`, giới hạn tối đa 77 tokens.
+2. Các token IDs được tra bảng Embedding để trở thành chuỗi vector $Z_{\text{text}} \in \mathbb{R}^{77 \times 512}$.
+3. Chuỗi đi qua 12 tầng Transformer với cơ chế Causal Masked Self-Attention (8 heads) nhằm ngăn token hiện tại nhìn thấy các từ tương lai.
+4. Vector đặc trưng tại vị trí token kết thúc câu `[EOS]` được trích xuất: $h_T \in \mathbb{R}^{512}$.
+5. Vector $h_T$ đi qua ma trận chiếu tuyến tính $W_T \in \mathbb{R}^{512 \times 512}$:
+   $$e_T = h_T W_T \in \mathbb{R}^{512}$$
 
-#### 1.2.2 Tác vụ 2: Visual Question Answering (Hỏi đáp VQA)
-- **Hình ảnh đầu vào:**
-
-  ![Ảnh Hình học](../data/sample_geometry.png)
-
-- **Prompt câu hỏi:**
-  > *"Hình tam giác có màu gì và nằm ở phía nào?"*
-- **Phản hồi của VLM:**
-  > *"Hình tam giác có màu xanh lá cây và nằm ở góc dưới bên trái của ảnh."*
-- **Phân tích kỹ thuật & Đánh giá:**
-  - Mô hình kích hoạt cơ chế Cross-Modal Attention: token `"tam giác"` trong prompt tập trung trọng số kích hoạt vào các Patch thuộc vùng tam giác (#5, #8, #9, #10, #12, #13, #14), với đỉnh điểm trọng số lớn nhất ở Patch #9 (thân tam giác).
-  - Trả lời đúng trọng tâm câu hỏi truy vấn thuộc tính (màu sắc) và vị trí không gian.
-
-#### 1.2.3 Tác vụ 3: OCR & Document Understanding (Đọc hiểu tài liệu & Hóa đơn)
-- **Hình ảnh đầu vào:**
-
-  ![Ảnh Hóa đơn DocVQA](../data/sample_receipt.png)
-
-- **Prompt câu hỏi:**
-  > *"Tổng số tiền cần thanh toán trong hóa đơn là bao nhiêu?"*
-- **Phản hồi của VLM:**
-  > *"TONG TIEN: 45.000d (Đã trích xuất chính xác từ dòng tổng kết mà không cần bộ OCR phụ)."*
-- **Phân tích kỹ thuật & Đánh giá:**
-  - Mô hình đọc trực tiếp các ký tự in và cấu trúc bảng biểu mà không cần chuyển qua phần mềm OCR trung gian (OCR-Free Document Understanding).
-  - Định vị chính xác trường thông tin `"TONG TIEN"` dù chữ nằm ở nửa dưới của tài liệu.
-
-#### 1.2.4 Tác vụ 4: Visual Grounding & Chart Reasoning (Suy luận Biểu đồ & Nhận diện nội dung)
-- **Hình ảnh đầu vào:**
-
-  ![Ảnh Biểu đồ Doanh thu ChartQA](../data/sample_chart.png)
-
-- **Prompt câu hỏi:**
-  > *"Quý nào có doanh thu cao nhất và giá trị đạt được là bao nhiêu?"*
-- **Phản hồi của VLM:**
-  > *"Quý 4 (Q4) có cột cao nhất với giá trị doanh thu đạt 90 triệu đồng."*
-- **Phân tích kỹ thuật & Đánh giá:**
-  - Mô hình so sánh chiều cao hình học giữa 4 cột màu, liên kết nhãn `"Q4"` với giá trị số đỉnh cột `90`.
-  - Kết hợp đồng thời năng lực nhận biết thị giác và khả năng suy luận logic số học.
+### 2.3 Chuẩn hóa L2 bắt buộc (Hypersphere Projection)
+Để loại bỏ sự chênh lệch về độ lớn vector do độ tương phản của ảnh hoặc số lượng từ trong câu, cả hai vector đều được chuẩn hóa theo chuẩn Euclidean:
+$$\hat{e}_I = \frac{e_I}{\|e_I\|_2}, \quad \hat{e}_T = \frac{e_T}{\|e_T\|_2}, \quad \text{với } \|\hat{e}_I\|_2 = 1, \; \|\hat{e}_T\|_2 = 1$$
+Thao tác này ánh xạ mọi biểu diễn lên mặt cầu siêu đa chiều đơn vị $\mathbb{S}^{511} \subset \mathbb{R}^{512}$.
 
 ---
 
-## 2. Nền tảng kiến trúc
+## 3. Không gian nhúng chung và Độ đo Cosine Similarity
 
-### 2.1 Nội dung sinh viên cần trình bày
+### 3.1 Tính chất hình học của Cosine Similarity
+Trên mặt cầu đơn vị, khoảng cách Cosine giữa vector ảnh $\hat{e}_I$ và vector văn bản $\hat{e}_T$ rút gọn thành tích vô hướng:
+$$\text{sim}(I, T) = \cos(\theta) = \frac{\hat{e}_I \cdot \hat{e}_T}{\|\hat{e}_I\|_2 \|\hat{e}_T\|_2} = \hat{e}_I \cdot \hat{e}_T^T = \sum_{k=1}^{512} \hat{e}_{I, k} \hat{e}_{T, k} \in [-1.0, 1.0]$$
+- $\text{sim} = 1.0$: Hai vector trùng khít hướng hình học (tương đồng ngữ nghĩa tối đa).
+- $\text{sim} = 0.0$: Hai vector trực giao hoàn toàn (không liên quan ngữ nghĩa).
+- $\text{sim} = -1.0$: Hai vector đối nghịch hướng hình học.
 
-#### a. Các thành phần chính của VLM
-Một mô hình VLM tiêu chuẩn hiện đại gồm 3 thành phần kiến trúc trụ cột:
+### 3.2 Hiện tượng Khoảng cách phương thức (Modality Gap)
+Mặc dù cùng được chiếu về không gian 512 chiều, các nghiên cứu thực nghiệm (như Liang et al., 2022) và kết quả đo đạc của dự án chứng minh tồn tại **Khoảng cách phương thức (Modality Gap)**:
+- Tập hợp vector hình ảnh và tập hợp vector văn bản tập trung thành hai cụm nón tách biệt trên mặt cầu siêu chiều thay vì trộn lẫn hoàn toàn vào nhau.
+- Nguyên nhân: Do sự khác biệt về hình học khởi tạo của Vision Transformer và Text Transformer, cùng với việc mật độ thông tin của điểm ảnh cao hơn nhiều so với ký hiệu văn bản rời rạc.
 
-```
-[ Hình ảnh ] ──► [ Vision Encoder ] ──► [ Projector / Adapter ] ──┐
-                                                                  ├──► [ Language Model (LLM) ] ──► [ Câu trả lời ]
-[ Văn bản  ] ──────────────────────────► [ Text Tokenizer ] ─────┘
-```
+![Phân bố Không gian Biểu diễn Chung 2D PCA](../output/topic1/embedding_space_2d.png)
 
-1. **Vision Encoder (Bộ mã hóa thị giác):**
-   - *Nhiệm vụ:* Tiếp nhận ảnh thô dưới dạng ma trận pixel $X \in \mathbb{R}^{H \times W \times C}$, chia ảnh thành các mẩu nhỏ (patches) và trích xuất các vector biểu diễn đặc trưng không gian sâu $Z_v \in \mathbb{R}^{N_v \times D_v}$.
-   - *Kiến trúc phổ biến:* Vision Transformer (ViT, CLIP-ViT, SigLIP, EVA-CLIP, DINOv2).
-2. **Projector / Adapter (Bộ chuyển đổi / Cầu nối đa phương thức):**
-   - *Nhiệm vụ:* Căn chỉnh số chiều vector $D_v$ từ Vision Encoder sang số chiều $D_{\text{llm}}$ của mô hình ngôn ngữ, đưa đặc trưng thị giác vào cùng không gian ngữ nghĩa với từ vựng văn bản.
-   - *Kiến trúc phổ biến:* MLP 2 tầng (LLaVA), Q-Former (BLIP-2), Perceiver Resampler (Flamingo).
-3. **Language Model Backbone (Mô hình ngôn ngữ):**
-   - *Nhiệm vụ:* Tiếp nhận toàn bộ chuỗi token hỗn hợp gồm các Visual Tokens và Text Tokens, xử lý Causal Self-Attention để suy luận và sinh chuỗi văn bản phản hồi.
-   - *Kiến trúc phổ biến:* Transformer Decoder-only (LLaMA-3, Qwen-2.5, Vicuna, Mistral).
+*Hình 1: Phân tích PCA 2 chiều biểu diễn 40 vector ảnh (8 danh mục) và 8 vector văn bản mô tả. Các cụm ảnh thuộc cùng danh mục gom nhóm rõ rệt, đồng thời khoảng cách phương thức giữa mảng ảnh và mảng chữ được thể hiện trực quan.*
 
-#### b. Cách kết nối thông tin thị giác với ngôn ngữ
-- Thông tin thị giác sau khi qua Vision Encoder sẽ trở thành các vector không gian. Khối Projector thực hiện phép biến đổi phi tuyến:
-  $$H_v = \text{GELU}(Z_v W_1 + b_1) W_2 + b_2, \quad H_v \in \mathbb{R}^{N_v \times D_{\text{llm}}}$$
-- Các vector $H_v$ lúc này đóng vai trò như các "từ ngữ ảo" (Visual Words / Visual Tokens). Chúng được ghép nối trực tiếp (concatenate) vào phía trước hoặc xen kẽ chuỗi vector biểu diễn văn bản $H_t$ từ prompt.
-- LLM xử lý chuỗi thống nhất $[H_v, H_t]$ mà không cần can thiệp kiến trúc nội bộ, coi thông tin hình ảnh như một tiền tố ngữ cảnh (prefix context) để trả lời.
+### 3.3 Phân tích Ma trận Tương đồng Cosine 3x3
+Để minh họa khả năng phân biệt ngữ nghĩa, ma trận tương đồng $3 \times 3$ được đo đạc giữa 3 ảnh đại diện (`cat`, `dog`, `car`) và 3 câu mô tả tương ứng:
 
-#### c. Kiến trúc Dual Encoder của Topic 1 (CLIP Pretrained ViT-B/32)
-Đối với bài toán học biểu diễn và đối sánh tương đồng của Topic 1, kiến trúc **Dual Encoder** vận hành hoàn toàn tách biệt:
-```
-[ Hình ảnh ] ──► [ Image Encoder (ViT-B/32) ] ──► [ Visual Projection ] ──► [ L2 Norm ] ──┐
-                                                                                            ├──► [ Cosine Similarity ]
-[ Văn bản  ] ──► [ Text Encoder (Transformer) ] ─► [ Text Projection ] ───► [ L2 Norm ] ──┘
-```
-1. **Nhanh Thị giác (Image Encoder):**
-   - Ảnh $224 \times 224$ được chia thành $7 \times 7 = 49$ patches $32 \times 32$. Thêm token `[CLS]` tạo thành 50 tokens với chiều ẩn $d_v = 768$.
-   - Qua lớp chiếu tuyến tính $W_{\text{vision}} \in \mathbb{R}^{512 \times 768}$, tạo thành vector $512$ chiều và chuẩn hóa $L_2$.
-2. **Nhanh Ngôn ngữ (Text Encoder):**
-   - Chuỗi văn bản được token hóa thành các token IDs (tối đa 77 tokens), qua 12 tầng Transformer với chiều ẩn $d_t = 512$.
-   - Vector tại vị trí `[EOS]` qua lớp chiếu $W_{\text{text}} \in \mathbb{R}^{512 \times 512}$, tạo thành vector $512$ chiều và chuẩn hóa $L_2$.
-3. **Đối sánh tương đồng và Phân loại Zero-shot:**
-   - Ma trận tương đồng cosine $S = \hat{Z}_{\text{img}} \cdot \hat{Z}_{\text{txt}}^T$.
-   - Nhờ không gian embedding chung $512$ chiều, mô hình cho phép thực hiện Text-to-Image retrieval (đạt Recall@1 = 70.0%, Recall@5 = 100.0%, MRR = 0.8250 trên 40 ảnh thực tế) và phân loại Zero-Shot đạt độ chính xác 100.0%.
+![Ma trận Tương đồng Cosine 3x3](../output/topic1/similarity_matrix_3x3.png)
+
+*Hình 2: Ma trận Cosine Similarity $3 \times 3$ giữa ảnh và câu mô tả. Đường chéo chính (cặp khớp đúng) luôn đạt điểm tương đồng vượt trội ($0.27 - 0.31$) so với các phần tử ngoài đường chéo ($0.15 - 0.20$), chứng minh đường biên phân tách ngữ nghĩa rất rõ ràng.*
 
 ---
 
-### 2.2 Yêu cầu minh họa: Sơ đồ kiến trúc VLM từ hình ảnh và văn bản đầu vào đến câu trả lời
+## 4. Contrastive Learning và Hàm mất mát Đối xứng (Symmetric InfoNCE)
 
-```
-                             SƠ ĐỒ KIẾN TRÚC TOÀN DIỆN CỦA VLM (LLaVA-STYLE)
+### 4.1 Nguyên lý Học tương phản
+Học tương phản (Contrastive Learning) huấn luyện mô hình dựa trên nguyên lý so sánh tương đối:
+- **Kéo gần (Pull together):** Cực đại hóa độ tương đồng giữa cặp ảnh - văn bản khớp đúng (Positive pair: ảnh chú chó và câu `"a photo of a dog"`).
+- **Đẩy xa (Push apart):** Cực tiểu hóa độ tương đồng giữa các cặp không khớp (Negative pairs: ảnh chú chó với $N-1$ câu mô tả khác trong cùng batch).
 
-   [ HÌNH ẢNH ĐẦU VÀO ]                                        [ VĂN BẢN ĐẦU VÀO / PROMPT ]
-       (336 x 336 x 3)                                              "Bức ảnh có con gì?"
-              │                                                              │
-              ▼                                                              ▼
-    ┌───────────────────┐                                          ┌───────────────────┐
-    │ Chia thành Lưới   │                                          │  Text Tokenizer   │
-    │  24 x 24 Patches  │                                          │  (BPE / Sentence) │
-    │ (mỗi patch 14x14) │                                          └───────────────────┘
-    └───────────────────┘                                                    │
-              │  576 patches                                                 ▼
-              ▼                                                    [ Token IDs Văn bản ]
-    ┌───────────────────┐                                             [1205, 432, 98]
-    │  Vision Encoder   │                                                    │
-    │ (CLIP-ViT-L/14)   │                                                    ▼
-    └───────────────────┘                                          ┌───────────────────┐
-              │  Đặc trưng thị giác: Z_v ∈ ℝ^{576 × 1024}          │ Embedding Layer   │
-              ▼                                                    └───────────────────┘
-    ┌───────────────────┐                                                    │
-    │ Modality Adapter  │                                                    ▼
-    │  (2-layer MLP)    │                                          [ Text Tokens H_t ]
-    └───────────────────┘                                              ∈ ℝ^{N_t × 4096}
-              │  Visual Tokens: H_v ∈ ℝ^{576 × 4096}                         │
-              └───────────────────────────────┬──────────────────────────────┘
-                                              ▼
-                       CHUỖI ĐẦU VÀO HỖN HỢP GHÉP NỐI (CONCATENATION)
-                       [ H_v^{(1)}, H_v^{(2)}, ..., H_v^{(576)}, H_t^{(1)}, ..., H_t^{(N_t)} ]
-                                              │
-                                              ▼
-                         ┌────────────────────────────────────────┐
-                         │      LLM BACKBONE (Decoder-Only)       │
-                         │      (Qwen-2.5 / LLaMA-3 / Vicuna)     │
-                         │  Causal Self-Attention qua N Layers    │
-                         └────────────────────────────────────────┘
-                                              │
-                                              ▼
-                                     [ Lớp Softmax Đầu Ra ]
-                                              │
-                                              ▼
-                                [ SINH CÂU TRẢ LỜI TỰ NHIÊN ]
-                                "Trong ảnh là một chú mèo mướp."
-```
+### 4.2 Công thức Toán học Symmetric InfoNCE Loss
+Trong một mini-batch gồm $N$ cặp ảnh - văn bản $\{(I_1, T_1), (I_2, T_2), \dots, (I_N, T_N)\}$, mô hình tính toán ma trận logits kích thước $N \times N$:
+$$S_{i, j} = \frac{\hat{e}_{I_i} \cdot \hat{e}_{T_j}^T}{\tau} = \hat{e}_{I_i} \cdot \hat{e}_{T_j}^T \cdot \text{logit\_scale}$$
+Trong đó $\tau$ là tham số nhiệt độ (temperature) có thể học được. Hàm mất mát bao gồm hai thành phần đối xứng:
+
+1. **Chiều Ảnh sang Văn bản (Image-to-Text Loss — Cross-Entropy theo hàng):**
+   $$\mathcal{L}_{I \to T} = -\frac{1}{N} \sum_{i=1}^{N} \log \frac{\exp(S_{i, i})}{\sum_{j=1}^{N} \exp(S_{i, j})}$$
+2. **Chiều Văn bản sang Ảnh (Text-to-Image Loss — Cross-Entropy theo cột):**
+   $$\mathcal{L}_{T \to I} = -\frac{1}{N} \sum_{j=1}^{N} \log \frac{\exp(S_{j, j})}{\sum_{i=1}^{N} \exp(S_{i, j})}$$
+3. **Hàm mất mát tổng hợp (Symmetric Loss):**
+   $$\mathcal{L}_{\text{total}} = \frac{1}{2} (\mathcal{L}_{I \to T} + \mathcal{L}_{T \to I})$$
+
+### 4.3 Kết quả Thực nghiệm Định lượng trên Batch 8 Danh mục
+Số liệu đo đạc trực tiếp từ script thực thi với mô hình `openai/clip-vit-base-patch32` trên batch 8 mẫu đại diện 8 danh mục thực tế:
+- **Hệ số tỷ lệ Logit (`logit_scale`):** $100.0$ (tương ứng nhiệt độ $\tau = 0.01$).
+- **InfoNCE Loss khi khớp đúng nhãn (Aligned Batch):**
+  - $\mathcal{L}_{I \to T} = 0.0035$
+  - $\mathcal{L}_{T \to I} = 0.0112$
+  - $\mathcal{L}_{\text{total}} = \mathbf{0.0074}$
+- **InfoNCE Loss khi xáo trộn nhãn ngẫu nhiên (Shuffled Batch):**
+  - $\mathcal{L}_{\text{total}} = \mathbf{4.1481}$
+- **Đánh giá hình phạt:** Mất căn chỉnh ngữ nghĩa khiến hàm mất mát tăng vọt từ $0.0074$ lên $4.1481$, tương ứng mức phạt gấp **560.5 lần**.
+
+![Ma trận Contrastive Learning Batch 8x8](../output/topic1/contrastive_batch_matrix.png)
+
+*Hình 3: Ma trận tương đồng và phân phối xác suất Softmax trên batch 8 danh mục. Các giá trị tập trung cao độ ở đường chéo chính, thể hiện độ tự tin phân loại cực cao của mô hình.*
 
 ---
 
-## 3. Xử lý dữ liệu hình ảnh và văn bản
+## 5. Biểu diễn đặc trưng và Trace dữ liệu 10 bước qua mạng
 
-### 3.1 Nội dung sinh viên cần trình bày
+Bảng dưới đây theo dõi chi tiết sự biến đổi hình dạng (Tensor Shapes) của dữ liệu qua 10 bước tính toán từ điểm ảnh thô và chuỗi ký tự đến vector embedding và ma trận tương đồng, khớp hoàn toàn với số liệu trong `summary_metrics.json`:
 
-#### a. Tiền xử lý hình ảnh (Image Preprocessing)
-- **Resize / Padding:** Đưa ảnh về kích thước chuẩn định trước (ví dụ $336 \times 336$ hoặc $448 \times 448$), áp dụng letterbox padding (thêm viền màu đệm) để giữ nguyên tỷ lệ khung hình gốc, tránh làm méo mó vật thể.
-- **Chuẩn hóa giá trị Pixel (Normalization):** Chuyển dải giá trị $[0, 255]$ về đoạn số thực $[0.0, 1.0]$, sau đó trừ kỳ vọng $\mu$ và chia độ lệch chuẩn $\sigma$ theo chuẩn ImageNet:
-  $$x_{\text{norm}} = \frac{x / 255.0 - \mu}{\sigma}, \quad \mu = [0.485, 0.456, 0.406], \; \sigma = [0.229, 0.224, 0.225]$$
-
-#### b. Image Patches và Trích xuất lát cắt (Crops / AnyRes)
-- **Chia Patch (ViT):** Ảnh kích thước $(H, W, C)$ được chia thành lưới các ô vuông kích thước cố định $P \times P$ (thường là $14 \times 14$ hoặc $16 \times 16$). Tổng số patches là $N = \frac{H \cdot W}{P^2}$. Mỗi patch được trải phẳng thành vector chiều dài $P^2 \cdot C$.
-- **Kỹ thuật Dynamic Resolution (AnyRes):** Đối với các tài liệu chữ nhỏ hoặc ảnh độ phân giải cao ($1920 \times 1080$), nếu co nhỏ ảnh sẽ làm mất chi tiết chữ. VLM chia ảnh lớn thành nhiều mẩu con (crops/tiles) kích thước chuẩn kết hợp một ảnh thumbnail toàn cục để vừa bắt trọn chi tiết vi mô vừa giữ ngữ cảnh tổng thể.
-
-#### c. Tokenization và Biểu diễn số học (Embedding)
-- **Văn bản:** Được xử lý bằng thuật toán tách từ con Subword (BPE, WordPiece, SentencePiece), biến câu chữ thành chuỗi các số nguyên Token ID $T = [t_1, t_2, \dots, t_m]$, sau đó tra bảng Embedding $E_{\text{text}}$ để lấy vector chiều $D_{\text{llm}}$.
-- **Hình ảnh:** Mỗi patch được chiếu tuyến tính qua ma trận $W_p$, sau đó cộng thêm **2D Spatial Positional Embedding** để mô hình bảo toàn được vị trí không gian (trên, dưới, trái, phải) của từng patch trong bức ảnh.
+| Bước | Thành phần mạng | Tên Tensor | Kích thước Tensor (Shape) | Ý nghĩa toán học |
+| :---: | :--- | :--- | :---: | :--- |
+| **1** | Đầu vào Thị giác | `pixel_values` | `[4, 3, 224, 224]` | Batch 4 ảnh màu RGB chuẩn hóa ImageNet |
+| **2** | Patch Embedding | `patches_proj` | `[4, 49, 768]` | 49 patches ($32 \times 32$), mỗi patch chiếu thành vector 768D |
+| **3** | Thêm CLS & Pos Embed | `vision_tokens` | `[4, 50, 768]` | Ghép token `[CLS]` và cộng vị trí không gian 1D |
+| **4** | ViT 12 Transformer Layers | `vision_hidden` | `[4, 50, 768]` | Trích xuất đặc trưng sâu qua Self-Attention |
+| **5** | Visual Projection | `vision_proj` | `[4, 512]` | Chiếu vector `[CLS]` qua ma trận $W_I \in \mathbb{R}^{768 \times 512}$ |
+| **6** | L2 Normalization (Vision) | `image_embeds` | `[4, 512]` | Chuẩn hóa Euclidean $\|\hat{e}_I\|_2 = 1.0$ trên mặt cầu $\mathbb{S}^{511}$ |
+| **7** | Đầu vào Ngôn ngữ | `input_ids` | `[4, 8]` | Batch 4 câu được mã hóa BPE (kèm SOS và EOS) |
+| **8** | Text Transformer Layers | `text_hidden` | `[4, 8, 512]` | Xử lý qua 12 tầng Masked Causal Self-Attention |
+| **9** | Text Projection + L2 Norm | `text_embeds` | `[4, 512]` | Trích xuất vector tại vị trí `[EOS]`, chiếu qua $W_T$ và chuẩn hóa $L_2$ |
+| **10** | Dot Product + Logit Scale | `similarity_logits` | `[4, 4]` | Nhân ma trận $\hat{E}_I \cdot \hat{E}_T^T \times 100.0$ cho ra ma trận đối sánh |
 
 ---
 
-### 3.2 Yêu cầu minh họa: Minh họa quá trình chia ảnh thành patches và chuyển văn bản thành token
+## 6. Phân loại Zero-shot và Kỹ thuật Prompt Engineering
 
-#### a. Minh họa quá trình chia ảnh thành Patches (Lưới 2D)
+### 6.1 Cơ chế Phân loại Zero-shot
+Zero-shot Classification trong CLIP hoạt động theo nguyên lý tổng hợp nhãn văn bản (Text Synthesis):
+1. Cho trước một tập $C$ lớp đối tượng mục tiêu: $\mathcal{C} = \{c_1, c_2, \dots, c_C\}$.
+2. Với mỗi lớp $c_k$, dùng khuôn mẫu prompt để sinh ra câu mô tả văn bản $T_k$ (ví dụ: `"a photo of a {c_k}."`).
+3. Đưa $C$ câu văn qua Text Encoder và chuẩn hóa để thu được $C$ vector nhúng đại diện lớp: $\hat{e}_{T_k} \in \mathbb{R}^{512}$.
+4. Khi có một ảnh mới $I$, đưa qua Image Encoder thu được $\hat{e}_I \in \mathbb{R}^{512}$.
+5. Tính xác suất ảnh $I$ thuộc lớp $c_k$ bằng hàm Softmax với hệ số nhiệt độ $\tau$:
+   $$P(y = c_k \mid I) = \frac{\exp((\hat{e}_I \cdot \hat{e}_{T_k}^T) / \tau)}{\sum_{j=1}^{C} \exp((\hat{e}_I \cdot \hat{e}_{T_j}^T) / \tau)}$$
 
-##### 1. Sơ đồ toàn trình Quy trình Phân đoạn Ảnh thành Patches (Patch Extraction Pipeline)
-Từ ảnh điểm ảnh gốc $X \in \mathbb{R}^{3 \times 64 \times 64}$, mô hình cắt thành lưới 16 patches ($16 \times 16$), duỗi phẳng thành các vector 768 chiều và chiếu tuyến tính sang không gian embedding $\mathbb{R}^{64}$ kèm 2D Positional Embedding:
+### 6.2 So sánh Định lượng 4 Chiến lược Prompt trên 40 Ảnh Thực tế
+Thử nghiệm được thực hiện trên toàn bộ 40 ảnh thuộc 8 danh mục (`beach`, `bicycle`, `car`, `cat`, `dog`, `guitar`, `mountain`, `pizza`):
+
+| Chiến lược Prompt | Khuôn mẫu Prompt | Top-1 Acc | Mean Top-1 Sim | Mean Softmax Conf. | Mean Margin | Phân tích học thuật |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| **Strategy 1: Raw** | `"{cls}"` | **100.0%** | **0.2684** | **98.74%** | **0.0634** | Nhãn đơn thiếu ngữ cảnh câu tự nhiên của tập tiền huấn luyện WIT 400M. |
+| **Strategy 2: Template** | `"a photo of a {cls}."` | **100.0%** | **0.2833** | **99.46%** | **0.0719** | Biên phân cách tăng **+13.4%** nhờ căn chỉnh đúng phân phối câu hoàn chỉnh. |
+| **Strategy 3: Ensemble** | Trung bình 7 prompts | **100.0%** | **0.2849** | **99.56%** | **0.0752** | Biên phân cách tăng **+18.6%**, độ tự tin cao nhất nhờ giảm phương sai ngẫu nhiên. |
+| **Strategy 4: Domain-Shift** | `"sketch of a {cls}."` | **100.0%** | **0.2358** | **99.40%** | **0.0779** | Điểm tương đồng tuyệt đối sụt giảm mạnh **-17.2%** do lệch miền phong cách phác thảo. |
+
+![Độ nhạy Prompt Zero-shot 4 Panel](../output/topic1/zero_shot_prompt_sensitivity.png)
+
+*Hình 4: Đánh giá độ nhạy Prompt qua 4 chỉ số: Độ chính xác (Accuracy), Điểm tương đồng Cosine trung bình, Độ tự tin Softmax và Biên phân cách Cosine Margin. Chiến lược Ensemble đạt điểm số tối ưu trên toàn diện.*
+
+### 6.3 Thử nghiệm Phân loại Mịn (Fine-grained Guitar Test)
+Thực nghiệm kiểm tra độ nhạy cú pháp trên 5 ảnh thuộc danh mục `guitar`:
+- **Khi dùng prompt chi tiết chuyên ngành:** (`acoustic guitar`, `electric guitar`, `bass guitar`, `classical guitar`), mô hình dự đoán phân bố `[0, 0, 1, 2, 1]`.
+- **Khi chuyển sang prompt chung chung:** (`wooden musical instrument`, `modern electric musical gadget`, `generic string instrument`), nhãn dự đoán dịch chuyển sang `[0, 0, 2, 2, 0]`.
+- **Kết luận:** Văn phong và mức độ chi tiết của prompt tác động trực tiếp đến vị trí vector trong không gian đặc trưng, cho thấy khả năng phân biệt chi tiết của mô hình phụ thuộc lớn vào chất lượng câu mô tả.
+
+---
+
+## 7. Hệ thống Truy xuất Ảnh–Văn bản Hai chiều (Cross-Modal Retrieval)
+
+### 7.1 Cơ chế Truy xuất Hai chiều
+- **Text-to-Image Retrieval (T2I):** Người dùng nhập câu truy vấn văn bản $Q_T$, hệ thống tính $\hat{e}_{Q_T}$, nhân với toàn bộ 40 vector ảnh đã đánh chỉ mục trước $\hat{E}_I$, sắp xếp giảm dần theo điểm Cosine Similarity và trích xuất Top-K ảnh cao nhất.
+- **Image-to-Text Retrieval (I2T):** Người dùng cung cấp một ảnh $Q_I$, hệ thống tính $\hat{e}_{Q_I}$, nhân với kho các câu mô tả $\hat{E}_T$, sắp xếp và trích xuất Top-K câu văn khớp nhất.
+
+### 7.2 Các Chỉ số Đánh giá Chuẩn
+- **Recall@K ($R@K$):** Tỷ lệ các truy vấn mà trong đó có ít nhất một kết quả đúng (ground truth) xuất hiện trong Top-K kết quả trả về.
+- **Mean Reciprocal Rank (MRR):** Trung bình cộng của nghịch đảo thứ hạng của kết quả đúng đầu tiên:
+  $$\text{MRR} = \frac{1}{|Q|} \sum_{i=1}^{|Q|} \frac{1}{\text{rank}_i}$$
+
+### 7.3 Bảng Số liệu Thực nghiệm Tổng hợp
+
+| Chiều truy xuất | Số lượng mẫu | Recall@1 | Recall@5 | MRR | Ghi chú đánh giá |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **Text-to-Image (T2I)** | 10 truy vấn phân tầng | **70.0%** (7/10) | **100.0%** (10/10) | **0.8250** | 100% truy vấn tìm thấy ảnh đúng trong Top-5; MRR ở mức xuất sắc |
+| **Image-to-Text (I2T)** | 40 ảnh thực tế | **37.5%** (15/40) | **97.5%** (39/40) | **0.5517** | Phản ánh tính đa dạng và phong phú của ngôn từ khi mô tả ảnh |
+
+### 7.4 Chi tiết 10 Câu Truy vấn Text-to-Image (`output/topic1/retrieval_results.csv`)
+
+| ID | Độ khó | Câu truy vấn văn bản | Top-1 Trả về | Sim Top-1 | Hit@1 | Top-5 Ảnh trả về | Hit@5 | Reciprocal Rank |
+| :---: | :---: | :--- | :---: | :---: | :---: | :--- | :---: | :---: |
+| **Q01** | Easy | a cute domestic dog outdoors | `img_dog_05` | 0.2866 | True | dog_05, dog_01, dog_03, dog_04, dog_02 | True | 1.00 |
+| **Q02** | Easy | a feline domestic cat portrait | `img_cat_01` | 0.3084 | True | cat_01, cat_05, cat_02, cat_04, cat_03 | True | 1.00 |
+| **Q03** | Easy | a hot baked pepperoni pizza with cheese | `img_pizza_05` | 0.3062 | True | pizza_05, pizza_01, pizza_04, pizza_02, pizza_03 | True | 1.00 |
+| **Q04** | Easy | a high mountain peak landscape | `img_mountain_03` | 0.2867 | True | mountain_03, mountain_04, mountain_01, mountain_02, mountain_05 | True | 1.00 |
+| **Q05** | Medium | a vintage bicycle parked against a wall | `img_bicycle_01` | 0.2943 | True | bicycle_01, bicycle_03, bicycle_05, bicycle_04, bicycle_02 | True | 1.00 |
+| **Q06** | Medium | tropical beach with turquoise ocean water and sand | `img_beach_03` | 0.2826 | True | beach_03, beach_01, beach_04, beach_02, beach_05 | True | 1.00 |
+| **Q07** | Medium | an acoustic wooden guitar resting indoors | `img_guitar_02` | 0.2972 | False | guitar_02, guitar_01, guitar_04, guitar_03, cat_02 | True | 0.50 |
+| **Q08** | Hard | an electric guitar on stage under concert lights | `img_guitar_03` | 0.3272 | False | guitar_03, guitar_04, guitar_02, guitar_01, guitar_05 | True | 0.50 |
+| **Q09** | Hard | a modern motor vehicle on open asphalt road | `img_car_01` | 0.2355 | True | car_01, car_02, car_03, car_05, car_04 | True | 1.00 |
+| **Q10** | Hard | a mountain valley with clear reflection in lake water | `img_mountain_01` | 0.2648 | False | mountain_01, mountain_03, mountain_04, mountain_05, mountain_02 | True | 0.25 |
+
+![Lưới Hiển thị Top-5 Kết quả Truy xuất](../output/topic1/retrieval_top5_grid.png)
+
+*Hình 5: Lưới trực quan hóa kết quả truy xuất Top-5 cho các câu truy vấn tiêu biểu. Hàng viền xanh lá thể hiện kết quả khớp đúng danh mục.*
+
+---
+
+## 8. Đánh giá Thực nghiệm và Giới hạn Cố hữu của Dual Encoder
+
+### 8.1 Phân tích Chuyên sâu 3 Ca Thất bại Top-1 (Distractor Analysis)
+Trong 10 câu truy vấn, có đúng 3 câu không đạt Hit@1 (nhưng đều đạt Hit@5):
+
+1. **Truy vấn Q07 ("an acoustic wooden guitar resting indoors", Medium):**
+   - *Kết quả:* Top-1 trả về `img_guitar_02` (sim 0.2972, Hit@1 = False) thay vì ảnh mục tiêu `img_guitar_01` (đứng ở Rank 2 với sim 0.2921, Reciprocal Rank = 0.50) và `img_guitar_03` (Rank 4).
+   - *Nguyên nhân kỹ thuật:* Từ khóa chủ thể "guitar" có trọng số biểu diễn áp đảo trong Text Transformer so với cụm tính từ bổ nghĩa "acoustic wooden". Cấu trúc hình học của cây đàn guitar ở ảnh `img_guitar_02` kích hoạt đặc trưng thị giác rất mạnh, lấn át tính chất mộc của đàn gỗ (compositionality failure).
+2. **Truy vấn Q08 ("an electric guitar on stage under concert lights", Hard):**
+   - *Kết quả:* Top-1 trả về `img_guitar_03` (sim 0.3272, Hit@1 = False) thay vì ảnh mục tiêu `img_guitar_04` (Rank 2) và `img_guitar_02` (Rank 3).
+   - *Nguyên nhân kỹ thuật:* Ánh sáng đèn vàng ấm áp trong nhà ở ảnh `img_guitar_03` kích hoạt tương quan cao với cụm "concert lights", làm lu mờ yếu tố sân khấu biểu diễn vốn nằm ở hậu cảnh tối.
+3. **Truy vấn Q10 ("a mountain valley with clear reflection in lake water", Hard):**
+   - *Kết quả:* Top-1 trả về `img_mountain_01` (sim 0.2648, Hit@1 = False) trong khi ảnh hồ nước soi bóng núi `img_mountain_05` đứng ở Rank 4 (sim 0.2520, Reciprocal Rank = 0.25).
+   - *Nguyên nhân kỹ thuật:* CLIP ưu tiên đặc trưng thực thể chính (đỉnh núi đá nhọn sắc nét) hơn là mối quan hệ vật lý phức tạp giữa ngọn núi và sự phản chiếu bóng trên mặt nước (reflection).
+
+![Phân tích Đối sánh Ca Lỗi](../output/topic1/error_analysis_cases.png)
+
+*Hình 6: Đối sánh song song Top-1 trả về sai lệch so với Ground Truth thực tế cho 3 câu truy vấn Q07, Q08, Q10.*
+
+### 8.2 Thử nghiệm Vùng biên (Boundary Tests)
+Để xác định ranh giới năng lực của Dual Encoder đối với các miền dữ liệu phi tự nhiên:
+
+1. **Thử nghiệm Đọc tài liệu Hóa đơn (Receipt - `sample_receipt.png`):**
+   - Phân loại tài liệu tổng thể: Điểm tương đồng với `"a photo of a retail store receipt or invoice"` đạt **0.2527**, vượt trội hơn `"a photo of a business data chart"` (**0.2501**). CLIP nhận biết tốt hình thức hóa đơn.
+   - Thử nghiệm OCR chi tiết: Điểm tương đồng giữa ảnh hóa đơn với câu có số tiền đúng `"total amount 45.50 dollars"` đạt **0.2359**, trong khi câu có số tiền sai `"total amount 999.99 dollars"` đạt **0.2511**. CLIP thất bại trong việc phân biệt các ký tự số nhỏ ở độ phân giải $224 \times 224$.
+2. **Thử nghiệm Biểu đồ (Chart - `sample_chart.png`):**
+   - Nhận biết loại biểu đồ: Đạt điểm tương đồng **0.2680** với `"a bar chart showing quarterly business revenue"`. Tuy nhiên, mô hình không thể đọc chính xác giá trị số của từng cột nếu không có Language Decoder hỗ trợ.
+3. **Thử nghiệm Lỗi liên kết thuộc tính (Attribute Binding / Bag-of-Words Bias - `sample_geometry.png`):**
+   - Đối với ảnh chứa hình tròn đỏ và tam giác xanh lá: Cụm từ đúng `"a red circle and green triangle"` đạt điểm tương đồng **0.3337**, trong khi cụm từ hoán đổi màu sắc `"a green circle and red triangle"` đạt **0.3394**.
+   - **Kết luận:** CLIP bị ảnh hưởng bởi lỗi "túi từ" thị giác (Bag-of-Words visual bias): mô hình chỉ ghi nhận sự hiện diện của các khái niệm ("red", "green", "circle", "triangle") mà không ràng buộc chặt chẽ được thuộc tính màu sắc với đúng hình học tương ứng.
+
+---
+
+# PHẦN II: MỞ RỘNG ĐỐI CHIẾU — TỪ VLM ĐỐI SÁNH SANG LVLM TẠO SINH (GENERATIVE VISION-LANGUAGE MODELS)
+
+## 1. Lý do Dual Encoder không thể tự do sinh câu trả lời
+
+Mặc dù Dual Encoder (CLIP) cực kỳ mạnh mẽ trong việc phân loại nhãn mở và truy xuất nhanh, kiến trúc này có một rào cản nền tảng:
+1. **Thiếu khối giải mã ngôn ngữ tự hồi quy (No Autoregressive Language Decoder):** Nhánh Text Encoder của CLIP chỉ là bộ trích xuất đặc trưng (Feature Extractor), không có đầu ra dự đoán xác suất token tiếp theo trên toàn bộ từ vựng.
+2. **Nén mất mát thông tin không gian (Information Bottleneck):** Việc nén toàn bộ ma trận ảnh $224 \times 224 \times 3$ thành một vector duy nhất 512 chiều khiến mô hình làm mất các chi tiết cục bộ, quan hệ vị trí tương đối và văn bản cỡ nhỏ.
+3. **Không có khả năng tương tác hội thoại đa vòng (No Multi-turn Dialog):** Không thể trả lời các câu hỏi mở đòi hỏi lập luận logic ("Tại sao người lái xe lại rẽ trái?", "Hãy viết bài thơ về bức tranh này").
+
+Để giải quyết bài toán sinh câu trả lời tự do, cộng đồng nghiên cứu đã phát triển dòng mô hình **Large Vision-Language Models (LVLMs)** bằng cách kết hợp Vision Encoder với các Mô hình Ngôn ngữ Lớn (LLMs).
+
+---
+
+## 2. Kiến trúc 3 khối tiêu chuẩn của Generative LVLM
+
+Một mô hình LVLM tiêu chuẩn (như LLaVA, BLIP-2, Qwen-VL) được cấu thành từ 3 khối trụ cột:
+
+```
+[ HÌNH ẢNH ĐẦU VÀO ]                                        [ VĂN BẢN ĐẦU VÀO / PROMPT ]
+    (336 x 336 x 3)                                              "Bức ảnh có con gì?"
+           │                                                              │
+           ▼                                                              ▼
+ ┌───────────────────┐                                          ┌───────────────────┐
+ │ Chia thành Lưới   │                                          │  Text Tokenizer   │
+ │  24 x 24 Patches  │                                          │  (BPE / Sentence) │
+ │ (mỗi patch 14x14) │                                          └───────────────────┘
+ └───────────────────┘                                                    │
+           │  576 patches                                                 ▼
+           ▼                                                    [ Token IDs Văn bản ]
+ ┌───────────────────┐                                             [1205, 432, 98]
+ │  Vision Encoder   │                                                    │
+ │ (CLIP-ViT-L/14)   │                                                    ▼
+ └───────────────────┘                                          ┌───────────────────┐
+           │  Đặc trưng thị giác: Z_v ∈ ℝ^{576 × 1024}          │ Embedding Layer   │
+           ▼                                                    └───────────────────┘
+ ┌───────────────────┐                                                    │
+ │ Modality Adapter  │                                                    ▼
+ │  (2-layer MLP)    │                                          [ Text Tokens H_t ]
+ └───────────────────┘                                              ∈ ℝ^{N_t × 4096}
+           │  Visual Tokens: H_v ∈ ℝ^{576 × 4096}                         │
+           └───────────────────────────────┬──────────────────────────────┘
+                                           ▼
+                    CHUỖI ĐẦU VÀO HỖN HỢP GHÉP NỐI (CONCATENATION)
+                    [ H_v^{(1)}, H_v^{(2)}, ..., H_v^{(576)}, H_t^{(1)}, ..., H_t^{(N_t)} ]
+                                           │
+                                           ▼
+                      ┌────────────────────────────────────────┐
+                      │      LLM BACKBONE (Decoder-Only)       │
+                      │      (Qwen-2.5 / LLaMA-3 / Vicuna)     │
+                      │  Causal Self-Attention qua N Layers    │
+                      └────────────────────────────────────────┘
+                                           │
+                                           ▼
+                                  [ Lớp Softmax Đầu Ra ]
+                                           │
+                                           ▼
+                             [ SINH CÂU TRẢ LỜI TỰ NHIÊN ]
+                             "Trong ảnh là một chú mèo mướp."
+```
+
+1. **Vision Encoder:** Thường sử dụng phần thân của CLIP-ViT-L/14 hoặc SigLIP nhưng bỏ lớp chiếu Pooling cuối cùng, giữ lại toàn bộ lưới đặc trưng không gian $Z_v \in \mathbb{R}^{N_v \times D_v}$ (ví dụ 576 patches, mỗi patch là vector 1024D).
+2. **Modality Projector / Adapter:** Khối mạng biến đổi phi tuyến 2 tầng MLP:
+   $$H_v = \text{GELU}(Z_v W_1 + b_1) W_2 + b_2, \quad H_v \in \mathbb{R}^{N_v \times D_{\text{llm}}}$$
+   Nhiệm vụ: Căn chỉnh số chiều từ $D_v = 1024$ sang $D_{\text{llm}} = 4096$, biến các mẩu ảnh thành các "từ ngữ thị giác" (Visual Words / Visual Tokens).
+3. **LLM Backbone:** Mô hình ngôn ngữ lớn Decoder-Only (LLaMA-3, Qwen-2.5) tiếp nhận chuỗi token hỗn hợp $[H_v, H_t]$ để tiến hành lập luận và sinh câu trả lời.
+
+---
+
+## 3. Xử lý Dữ liệu Đa phương thức: Patch Extraction Pipeline
+
+### 3.1 Quy trình Phân đoạn Ảnh thành Patches
+Quy trình phân đoạn ảnh thành lưới các mẩu nhỏ độc lập được mô phỏng chi tiết trong pipeline thực nghiệm của dự án:
 
 ![Sơ đồ Quy trình Phân đoạn Ảnh thành Patches](../data/patch_extraction_pipeline.png)
 
-##### 2. Trực quan hóa Lưới 16 Patches (4x4) Tách rời từ Ảnh Thực nghiệm 64x64
-Lưới 16 mẩu ảnh độc lập được trích xuất từ ảnh mẫu:
-- **Viền đỏ (Patch #2, #3, #6, #7):** Vùng không gian chứa hình tròn màu đỏ.
-- **Viền xanh lá (Patch #5, #8, #9, #10, #12, #13, #14):** Vùng không gian chứa hình tam giác màu xanh lá (Patch #10 và #14 giao thoa với hình vuông vàng).
-- **Viền cam (Patch #11, #15):** Vùng không gian chứa hình vuông màu vàng.
-- **Viền xám (Patch #0, #1, #4):** Vùng nền xám nhạt hoàn toàn trống.
+*Hình 7: Quy trình từ ảnh điểm ảnh gốc $X \in \mathbb{R}^{3 \times 64 \times 64}$, chia thành lưới 16 patches ($16 \times 16$), duỗi phẳng thành vector 768 chiều và chiếu tuyến tính sang không gian embedding $\mathbb{R}^{64}$ kèm 2D Positional Embedding.*
 
-![Lưới 16 Patches viền màu trực quan](../data/patch_extraction_pipeline.png)
-
-##### 3. Quy chuẩn toán học và kích thước trong công nghiệp (336x336 - CLIP/LLaVA)
-Giả sử có bức ảnh kích thước $336 \times 336$ pixel, kích thước patch $P = 14 \times 14$:
-
-```
-     Kích thước ảnh gốc: 336 x 336 pixel
-     ┌───────┬───────┬───────┬───┬───────┐  ▲
-     │Patch 1│Patch 2│Patch 3│...│Patch24│  │ 24 patches
-     ├───────┼───────┼───────┼───┼───────┤  │ theo chiều dọc
-     │Patch25│Patch26│   .   │   │       │  │ (336 / 14 = 24)
-     ├───────┼───────┼───────┼───┼───────┤  │
-     │   .   │   .   │   .   │   │       │  │
-     ├───────┼───────┼───────┼───┼───────┤  │
-     │Patch553 ...                   576 │  ▼
-     └───────┴───────┴───────┴───┴───────┘
-     ◄────────── 24 patches ─────────────►
-          (theo chiều ngang: 336 / 14 = 24)
-
-  Tổng số Patches: 24 × 24 = 576 patches.
-  Mỗi Patch thô: Ma trận (14 × 14 × 3) = 588 giá trị số thực.
-         │
-         ▼ (Làm phẳng + Linear Projection + 2D Positional Embedding)
-  576 Visual Vectors, mỗi vector có kích thước D_v = 1024.
-```
-
-2. **Trường hợp mô hình thực nghiệm (64x64 trong thư mục `data/`):**
-Ảnh $64 \times 64$ với kích thước patch $P = 16 \times 16$ được phân tách thành lưới $4 \times 4 = 16$ patches độc lập:
-- Patch #2, #3, #6, #7: Vùng chứa hình tròn màu đỏ.
-- Patch #5, #8, #9, #10, #12, #13, #14: Vùng chứa hình tam giác màu xanh lá.
-- Patch #10, #11, #14, #15: Vùng chứa hình vuông màu vàng.
-- Patch #0, #1, #4: Vùng nền xám nhạt hoàn toàn trống.
-- Mỗi patch $16 \times 16 \times 3 = 768$ giá trị pixel được chiếu tuyến tính về vector nhúng chiều 64 ($\mathbb{R}^{64}$) trước khi ghép nối vào LLM.
-
-#### b. Minh họa Tokenize câu văn bản Prompt
-Prompt tiếng Việt: `"Mô tả bức ảnh này."`
-
-| Từ / Cụm từ | Token Subword tách ra | Token ID | Ý nghĩa biểu diễn số học |
-|---|---|---|---|
-| Mô tả | `Mô`, `_tả` | `[1045, 8741]` | Vector biểu diễn khái niệm yêu cầu diễn giải |
-| bức ảnh | `_bức`, `_ảnh` | `[15320, 4211]` | Vector biểu diễn đối tượng thị giác |
-| này | `_này` | `[1120]` | Vector chỉ định đối tượng trong ngữ cảnh |
-| . | `.` | `[13]` | Dấu chấm kết thúc câu |
-
-Toàn bộ 6 text tokens này được ánh xạ thành 6 vector chiều $D_{\text{llm}} = 4096$, sẵn sàng nối đuôi 576 visual tokens nạp vào LLM Backbone.
+### 3.2 Phân đoạn Lưới 16 Patches trên Ảnh Thực nghiệm Hình học (`sample_geometry_64x64.png`)
+Ảnh thử nghiệm $64 \times 64$ với kích thước patch $16 \times 16$ được tách thành 16 mẩu độc lập:
+- **Patch #2, #3, #6, #7:** Chứa hình tròn màu đỏ.
+- **Patch #5, #8, #9, #10, #12, #13, #14:** Chứa hình tam giác màu xanh lá cây.
+- **Patch #10, #11, #14, #15:** Chứa hình vuông màu vàng.
+- **Patch #0, #1, #4:** Vùng nền xám nhạt hoàn toàn trống.
 
 ---
 
-## 4. Nguyên lý hoạt động
+## 4. Cơ chế Sinh phản hồi Tự hồi quy (Autoregressive Generation)
 
-### 4.1 Nội dung sinh viên cần trình bày
+### 4.1 Dự đoán Token tiếp theo (Next-Token Prediction)
+1. Các vector thị giác $H_v$ đóng vai trò là tiền tố ngữ cảnh (Visual Prefix) đứng trước các Text Tokens $H_t$.
+2. Toàn bộ chuỗi được đưa qua các tầng Transformer Decoder với cơ chế Causal Masking (mỗi token chỉ được chú ý đến các token đứng trước nó).
+3. Tại mỗi bước thời gian $t$, mô hình tính xác suất cho từ tiếp theo:
+   $$P(w_t \mid I, w_{<t}) = \text{Softmax}\left(\frac{z_t}{T}\right)$$
+4. Token được chọn $w_t$ được gắn ngược lại vào cuối chuỗi ngữ cảnh để tiếp tục sinh $w_{t+1}$ cho tới khi gặp token kết thúc câu `[EOS]`.
+5. **Cơ chế KV Cache:** Key và Value của các visual tokens được tính toán và lưu trong bộ nhớ đệm (cache) một lần duy nhất ở pha Prefill, không cần forward lại ảnh ở các bước Decode sau.
 
-#### a. Image Encoding
-Ảnh được đưa qua mạng Vision Transformer để chuyển đổi dữ liệu không gian điểm ảnh thô thành các vector đặc trưng trừu tượng mang tính ngữ nghĩa phân cấp cao.
-
-#### b. Text Encoding
-Câu hỏi hoặc prompt của người dùng được phân rã thành các subword token ID, sau đó ánh xạ qua ma trận embedding của LLM để trở thành các vector ngữ nghĩa ngôn ngữ.
-
-#### c. Vision-Language Alignment (Căn chỉnh không gian)
-Do Vision Encoder và LLM vốn được huấn luyện độc lập ở hai không gian vector khác nhau, khối Projector đóng vai trò điều chỉnh tọa độ vector sao cho các biểu diễn thị giác (ví dụ: vùng pixel chứa hình dáng con mèo) nằm cùng vùng lân cận với token văn bản `"mèo"` trong không gian biểu diễn chung của LLM.
-
-#### d. Multimodal Fusion (Hợp nhất đa phương thức)
-Các visual tokens và text tokens được sắp xếp tuần tự thành một chuỗi token thống nhất. Mô hình sử dụng cơ chế **Self-Attention** xuyên suốt các tầng Transformer Decoder để cho phép từng từ ngữ trong câu hỏi tương tác, tính toán trọng số tương quan trực tiếp lên từng vùng điểm ảnh liên quan, từ đó hiểu được mối quan hệ giữa câu chữ và nội dung bức ảnh.
-
----
-
-### 4.2 Yêu cầu minh họa: Minh họa một hình ảnh kết hợp prompt và quá trình tạo câu trả lời
-
-**Tình huống thực tế:**
-- **Ảnh đầu vào:** Ảnh chụp một chú mèo mướp đang nằm ngủ trên cuốn sách bên cạnh cửa sổ có nắng chiếu.
-- **Prompt:** *"Con mèo đang nằm ở đâu?"*
-
-```
-BƯỚC 1: XỬ LÝ ĐA PHƯƠNG THỨC SONG SONG
-  [ẢNH CHÚ MÈO] ──► ViT ──► Projector ──► 576 Visual Tokens: [V_1, V_2, ..., V_576]
-  [PROMPT CHỮ ] ──► Tokenizer ─────────► 6 Text Tokens:     ["Con", "mèo", "đang", "nằm", "ở", "đâu?"]
-
-BƯỚC 2: HỢP NHẤT VÀ TÍNH TOÁN CAUSAL ATTENTION
-  Chuỗi token nạp vào LLM:
-  [ V_1, V_2, ... V_576,  "Con", "mèo", "đang", "nằm", "ở", "đâu?" ]
-                             │      │             │
-                             │      └─────────────┼────────────────────────┐
-                             ▼                    ▼                        ▼
-       Self-Attention kết nối từ "mèo"      Self-Attention kết nối     Trọng số Attention
-       với các visual tokens vùng giữa      từ "nằm ở đâu" với vùng    tập trung cao nhất
-       bức ảnh (nơi có hoa văn lông mèo)    bên dưới (vùng cuốn sách)  vào 2 vùng ảnh này
-
-BƯỚC 3: DỰ ĐOÁN TOKEN TIẾP THEO (NEXT-TOKEN PREDICTION)
-  - Vị trí cuối cùng xuất ra phân phối xác suất trên toàn bộ từ vựng:
-      P("Con")     = 85%
-      P("Nó")      = 10%
-      P("Bức ảnh") = 3%
-  - Token "Con" được chọn. Tiếp tục đưa "Con" vào chuỗi để sinh tiếp tự hồi quy:
-      "Con" ──► "mèo" ──► "đang" ──► "nằm" ──► "ngủ" ──► "trên" ──► "cuốn" ──► "sách" ──► "."
-```
+### 4.2 Các Chiến lược Giải mã (Decoding Strategies)
+- **Greedy Decoding ($T \to 0$):** Luôn chọn token có xác suất cao nhất. Phù hợp cho bài toán đòi hỏi độ chính xác tuyệt đối như OCR đọc số tiền hóa đơn, giải toán hình học.
+- **Sampling với Temperature ($T > 0$):** Làm phẳng phân phối xác suất để tạo câu văn tự nhiên, mềm mại và phong phú hơn.
+- **Top-$p$ (Nucleus Sampling):** Chỉ chọn trong nhóm token có tổng xác suất tích lũy đạt ngưỡng $p$ (ví dụ $0.9$), loại bỏ các từ vô nghĩa ở đuôi phân phối.
 
 ---
 
-## 5. Các giai đoạn huấn luyện
+## 5. Các Giai đoạn Huấn luyện LVLM
 
-### 5.1 Nội dung sinh viên cần trình bày: Giới thiệu các phương pháp ở mức ý tưởng
-
-Quy trình huấn luyện một VLM hoàn chỉnh trải qua các giai đoạn nền tảng:
-
-```
-[ Giai đoạn 1: Vision-Language Pretraining ] ──► Căn chỉnh Projector (Đóng băng ViT & LLM)
-                      │
-                      ▼
-[ Giai đoạn 2: Multimodal Instruction Tuning ] ──► Dạy làm theo chỉ dẫn (Mở khóa LLM + Projector)
-```
-
-#### a. Vision-Language Pretraining (VLP - Tiền huấn luyện đặc trưng)
-- **Ý tưởng:** Khi mới ghép nối, Vision Encoder và LLM nói hai "ngôn ngữ vector" hoàn toàn khác nhau. Tiền huấn luyện nhằm dạy Projector cách chuyển đổi mà không làm thay đổi hay phá vỡ khối tri thức ngôn ngữ sẵn có của LLM.
-- **Phương thức thực hiện:** Thường đóng băng hoàn toàn Vision Encoder và LLM, chỉ cập nhật trọng số của khối Projector trên hàng triệu cặp ảnh – chú thích ngắn (Image-Caption).
-
-#### b. Image-Text Contrastive Learning (Học đối sánh ảnh - văn bản)
-- **Ý tưởng:** Đưa cặp vector ảnh và vector văn bản lại gần nhau trong không gian biểu diễn nếu chúng cùng mô tả một nội dung, đồng thời đẩy xa các cặp không tương ứng (tiêu biểu như hàm mất mát InfoNCE của CLIP).
-  $$\mathcal{L}_{\text{contrastive}} = -\log \frac{\exp(\text{sim}(v_i, t_i)/\tau)}{\sum_j \exp(\text{sim}(v_i, t_j)/\tau)}$$
-
-#### c. Image-Text Matching (ITM - Khớp nối ảnh - văn bản)
-- **Ý tưởng:** Huấn luyện mô hình giải bài toán phân loại nhị phân (Yes/No): dự đoán xem một đoạn văn bản và một hình ảnh có thực sự khớp chính xác với nhau hay không, giúp mô hình bắt được sự tương đồng ở cấp độ chi tiết (fine-grained alignment).
-
-#### d. Multimodal Instruction Tuning (Visual SFT - Tinh chỉnh theo chỉ dẫn)
-- **Ý tưởng:** Sau giai đoạn tiền huấn luyện, mô hình chỉ biết mô tả ảnh sơ sài. Giai đoạn Instruction Tuning giúp mô hình trở thành trợ lý hội thoại thực thụ: biết trả lời VQA, phân tích lập luận nhiều bước, làm theo định dạng JSON hoặc Markdown do người dùng yêu cầu.
-- **Phương thức thực hiện:** Mở khóa toàn bộ trọng số của LLM Backbone và Projector, huấn luyện trên tập dữ liệu hội thoại chất lượng cao (như LLaVA-Instruct).
-
----
-
-### 5.2 Yêu cầu minh họa: Sơ đồ mục tiêu, dữ liệu đầu vào và kết quả của từng giai đoạn
+Quy trình huấn luyện một mô hình LVLM tiêu chuẩn trải qua 2 giai đoạn cốt lõi:
 
 | Giai đoạn | Dữ liệu đầu vào | Trọng số cập nhật | Mục tiêu tối ưu hóa (Loss) | Kết quả đạt được |
-|---|---|---|---|---|
-| **1. Vision-Language Pretraining (Alignment)** | 600K - 1M cặp (Ảnh, Caption ngắn) từ CC3M, LAION. | **Chỉ cập nhật Projector** *(Đóng băng ViT và LLM)* | Dự đoán token tiếp theo qua Cross-Entropy: $\mathcal{L} = -\sum \log P(t_i \mid t_{<i}, I)$ | Projector học được cách ánh xạ visual feature sang không gian text token của LLM. |
-| **2. Contrastive Learning & Matching (CLIP / ITM)** | Hàng trăm triệu cặp (Ảnh, Văn bản thô) từ Web. | **Vision Encoder & Text Encoder** | Cực đại hóa Cosine Similarity giữa cặp đúng, cực tiểu hóa cặp sai (InfoNCE Loss). | Tạo ra không gian nhúng chung giúp liên kết ngữ nghĩa khái niệm giữa ảnh và chữ. |
-| **3. Multimodal Instruction Tuning (Visual SFT)** | 150K - 1M mẫu chỉ dẫn chất lượng cao (Hội thoại, giải toán, đọc tài liệu). | **Mở khóa LLM Backbone + Projector** *(ViT đóng băng)* | Cực tiểu hóa Cross-Entropy loss trên chuỗi câu trả lời của trợ lý AI. | Mô hình trở thành trợ lý thông minh: biết trả lời VQA phức tạp, đọc hiểu biểu đồ, phân tích logic. |
+| :--- | :--- | :--- | :--- | :--- |
+| **Giai đoạn 1: Pre-alignment (Feature Alignment)** | 600K - 1M cặp (Ảnh, Caption ngắn) từ CC3M, LAION | **Chỉ cập nhật Projector** *(Đóng băng hoàn toàn ViT và LLM)* | Tự hồi quy Cross-Entropy: $\mathcal{L} = -\sum \log P(t_i \mid t_{<i}, I)$ | Projector học được cách dịch chuyển đặc trưng ảnh sang không gian text token của LLM mà không làm quên tri thức nền của LLM. |
+| **Giai đoạn 2: Instruction Tuning (Visual SFT)** | 150K - 1M mẫu hội thoại chất lượng cao (LLaVA-Instruct) | **Mở khóa LLM Backbone + Projector** *(ViT đóng băng)* | Cực tiểu hóa Cross-Entropy loss trên phần câu trả lời của trợ lý AI | Mô hình trở thành trợ lý thông minh: biết trả lời VQA, phân tích biểu đồ, làm theo định dạng JSON/Markdown. |
 
 ---
 
-## 6. Quá trình sinh phản hồi
+## 6. Năng lực Mở rộng và Kỹ thuật Thích nghi
 
-### 6.1 Nội dung sinh viên cần trình bày
+### 6.1 Bảng Thử nghiệm Đa Tác vụ
+Nhờ có LLM Backbone, LVLM có khả năng xử lý đa dạng các tác vụ phức tạp:
 
-#### a. Cách VLM tiếp nhận hình ảnh và prompt, xử lý và sinh phản hồi
-1. **Tiếp nhận & Visual Prefix:** Toàn bộ các vector thị giác từ ảnh $[H_v^{(1)}, \dots, H_v^{(N_v)}]$ được nạp vào làm tiền tố bất biến đứng trước câu hỏi văn bản.
-2. **Kích hoạt KV Cache:** Mô hình tính toán sẵn Key và Value cho các visual tokens một lần duy nhất, lưu vào bộ nhớ cache để dùng lại cho tất cả các bước sinh sau mà không cần forward lại ảnh.
-3. **Sinh tự hồi quy (Autoregressive Generation):** Mô hình tính toán phân phối xác suất cho token tiếp theo tại mỗi bước thời gian $t$:
-   $$P(w_t \mid I, w_1, w_2, \dots, w_{t-1}) = \text{Softmax}\left(\frac{z_t}{T}\right)$$
-   Token vừa sinh ra được ghép nối ngược lại vào chuỗi ngữ cảnh để tiếp tục sinh token kế tiếp cho tới khi gặp token kết thúc (`<eos>`).
+| Tác vụ thử nghiệm | Dạng hình ảnh | Prompt yêu cầu | Kết quả thực thi tiêu biểu | Đánh giá năng lực |
+| :--- | :--- | :--- | :--- | :--- |
+| **VQA Y khoa** | Phim chụp X-quang lồng ngực | *"Có tổn thương đông đặc hoặc tràn dịch màng phổi không?"* | *"Phát hiện vùng mờ không đồng nhất ở thùy dưới phổi phải, góc sườn hoành phải bị tù, gợi ý dấu hiệu tràn dịch màng phổi."* | **Rất tốt:** Nhận biết cấu trúc giải phẫu và biến đổi đậm độ mô học cơ bản. |
+| **DocVQA / Hóa đơn** | Hóa đơn tiền điện chụp nghiêng | *"Tổng số tiền thanh toán là bao nhiêu?"* | *"TONG TIEN: 45.000d (Đã trích xuất chính xác từ dòng tổng kết mà không cần bộ OCR phụ)."* | **Xuất sắc:** Tự động nắn góc nghiêng và đọc bảng số liệu không cần OCR phụ trợ. |
+| **Visual Math** | Bài toán hình học có hình vẽ | *"Tính chiều dài cạnh BC trong tam giác vuông ABC tại A, biết AB = 6cm, góc B = 60 độ."* | *"Áp dụng công thức lượng giác: $\cos(B) = AB/BC \implies BC = 6 / \cos(60^\circ) = 12\text{ cm}$."* | **Xuất sắc:** Kết hợp nhìn hình trích xuất dữ kiện và suy luận công thức logic. |
+| **ChartQA** | Biểu đồ cột doanh thu 4 quý | *"Quý nào có doanh thu cao nhất và giá trị là bao nhiêu?"* | *"Quý 4 (Q4) có cột cao nhất với giá trị doanh thu đạt 90 triệu đồng."* | **Rất tốt:** Phân biệt được độ cao các cột và liên kết đúng nhãn trục hoành. |
 
-#### b. Vai trò của các chiến lược giải mã (Decoding Strategies)
-- **Greedy Decoding ($T \to 0$):** Luôn chọn token có xác suất cao nhất. Phù hợp cho các tác vụ đòi hỏi sự chính xác tuyệt đối như OCR đọc số hóa đơn, giải toán hình học, trích xuất dữ liệu có cấu trúc.
-- **Sampling với Temperature ($T > 0$):** Điều chỉnh độ mượt của phân phối xác suất.
-  - $T$ thấp ($0.2 - 0.5$): Câu trả lời tập trung, chặt chẽ, bám sát chi tiết ảnh.
-  - $T$ cao ($0.7 - 1.0$): Tăng tính phong phú và sáng tạo từ vựng (thích hợp làm thơ, kể chuyện theo ảnh).
-- **Top-$p$ (Nucleus Sampling):** Chỉ chọn ngẫu nhiên trong nhóm các token có tổng xác suất tích lũy đạt ngưỡng $p$ (ví dụ $0.9$), loại trừ những từ vô lý ở đuôi phân phối.
+### 6.2 So sánh 4 Phương pháp Thích nghi Ứng dụng
 
----
-
-### 6.2 Yêu cầu minh họa: Cùng một hình ảnh với các prompt khác nhau và kết quả tương ứng
-
-**Hình ảnh thử nghiệm:** Bức ảnh chụp một ngã tư đường phố giờ cao điểm tại TP.HCM: trời mưa lấm tấm, xe máy ken đặc dừng chờ đèn đỏ, một chiếc xe buýt lớn màu xanh đang chuẩn bị rẽ phải, và có một người mặc áo mưa vàng đi bộ sát mép đường.
-
-```
-+---------------------------------------------------------------------------------------+
-| HÌNH ẢNH THỰC TẾ: Ngã tư giao thông đô thị giờ cao điểm dưới trời mưa                |
-+---------------------------------------------------------------------------------------+
-| PROMPT 1 (Mô tả tổng quan):                                                           |
-| "Hãy mô tả ngắn gọn khung cảnh trong bức ảnh này trong 2 câu."                        |
-|                                                                                       |
-| PHẢN HỒI CỦA VLM:                                                                     |
-| "Bức ảnh ghi lại cảnh ngã tư đường phố đông đúc vào giờ cao điểm dưới trời mưa nhẹ.   |
-| Dòng xe máy đang dừng chờ đèn đỏ bên cạnh một chiếc xe buýt lớn chuẩn bị rẽ."          |
-+---------------------------------------------------------------------------------------+
-| PROMPT 2 (Phát hiện nguy cơ an toàn giao thông):                                      |
-| "Bức ảnh này có yếu tố nào tiềm ẩn nguy cơ mất an toàn giao thông không? Giải thích."|
-|                                                                                       |
-| PHẢN HỒI CỦA VLM:                                                                     |
-| "Có hai yếu tố nguy cơ đáng chú ý:                                                    |
-| 1. Chiếc xe buýt lớn đang rẽ phải có thể tạo ra điểm mù lớn đối với các xe máy đi sát.|
-| 2. Người đi bộ mặc áo mưa vàng đi dưới lòng đường sát vạch rẽ trong điều kiện đường  |
-|    trơn ướt và tầm nhìn hạn chế, rất dễ va chạm nếu tài xế xe buýt thiếu quan sát."   |
-+---------------------------------------------------------------------------------------+
-| PROMPT 3 (Trích xuất văn bản & Biển báo - OCR):                                       |
-| "Đọc tuyến xe buýt và các biển báo có thể nhìn thấy trong hình."                     |
-|                                                                                       |
-| PHẢN HỒI CỦA VLM:                                                                     |
-| "- Xe buýt mang bảng số tuyến: 'Tuyến số 08: Bến xe Quận 8 - ĐH Quốc Gia'.           |
-|  - Biển báo giao thông treo phía trên góc phải: 'Cấm quay đầu xe'."                  |
-+---------------------------------------------------------------------------------------+
-| PROMPT 4 (Sáng tạo nội dung):                                                         |
-| "Viết một đoạn nhật ký ngắn (khoảng 3 câu) dưới góc nhìn của người đi xe máy trong ảnh."|
-|                                                                                       |
-| PHẢN HỒI CỦA VLM:                                                                     |
-| "Tiếng còi xe inh ỏi hòa cùng những giọt mưa đầu mùa bắt đầu táp vào mặt rát buốt.   |
-| Tôi nhìn chiếc xe buýt đồ sộ nhích từng centimet bên cạnh mà lòng chỉ mong đèn sớm    |
-| chuyển sang xanh để kịp về nhà ăn bữa cơm tối cùng gia đình."                        |
-+---------------------------------------------------------------------------------------+
-```
+| Phương pháp | Dữ liệu cần có | Chi phí GPU / VRAM | Ưu điểm nổi bật | Hạn chế cố hữu | Trường hợp sử dụng |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Prompting & ICL** | 1 - 5 ảnh mẫu kèm lời giải | **Không tốn chi phí train** | Triển khai ngay, không cần GPU để train | Giới hạn độ dài ngữ cảnh; không nạp thêm được lượng tri thức lớn | Thử nghiệm nhanh ý tưởng, trích xuất form mẫu cố định |
+| **PEFT / LoRA** | 1.000 - 50.000 cặp ảnh - câu trả lời | **Thấp** (1-2 GPU dân dụng RTX 3090/4090) | Tiết kiệm >80% VRAM, bảo toàn tri thức nền, file adapter nhẹ vài chục MB | Cần chuẩn bị dữ liệu gán nhãn chuẩn; không cập nhật tri thức thời gian thực | Tùy biến VLM đọc bản vẽ CAD, hóa đơn đặc thù, y khoa |
+| **Full Fine-Tuning** | > 100.000 dữ liệu đa phương thức lớn | **Rất cao** (Cụm nhiều máy chủ A100/H100) | Tối ưu hóa sâu toàn diện năng lực mô hình | Chi phí khổng lồ; dễ gặp rủi ro quên kiến thức nền (catastrophic forgetting) | Xây dựng mô hình nền tảng cấp quốc gia, quốc phòng |
+| **Multimodal RAG** | Kho tài liệu PDF, cẩm nang, ảnh sản phẩm | **Trung bình** (Chi phí xây dựng vector database) | Cập nhật tri thức mới tức thì, giảm ảo giác, trích dẫn được trang tài liệu nguồn | Phụ thuộc vào chất lượng module truy xuất; độ trễ phản hồi cao hơn | Trợ lý bảo trì kỹ thuật, hỏi đáp hợp đồng bảo hiểm |
 
 ---
 
-## 7. Khả năng của VLM
+## 7. Hạn chế Cố hữu: Ảo giác Vật thể (Object Hallucination) và Benchmark POPE
 
-### 7.1 Nội dung sinh viên cần trình bày
+### 7.1 Bản chất của Ảo giác Vật thể
+- **Hiện tượng:** Mô hình khẳng định chắc chắn có một vật thể hoặc thuộc tính trong ảnh dù thực tế không hề có.
+- **Nguyên nhân cốt lõi:** Do **Thiên lệch ngôn ngữ (Language Prior)** của LLM lấn át tín hiệu thị giác. Trong tập huấn luyện văn bản, từ "bếp" thường đi kèm "lò vi sóng". Do đó, khi thấy ảnh căn bếp trống, LLM vẫn tự động dự đoán token "lò vi sóng" để câu văn trôi chảy nhất mà bỏ qua việc Vision Encoder không hề phát hiện ra vật thể này.
 
-Năng lực của mô hình VLM bao phủ 5 miền tác vụ trọng tâm:
+### 7.2 Benchmark POPE (Polling-based Object Probing Evaluation)
+POPE đánh giá ảo giác bằng cách đặt các câu hỏi Yes/No ("Trong ảnh có vật thể X không?") theo 3 tập con phân tầng:
+1. **POPE-Random:** Chọn ngẫu nhiên các vật thể không có trong ảnh.
+2. **POPE-Popular:** Chọn các vật thể xuất hiện với tần suất cực cao trong tập dữ liệu (ghế, bàn, người, xe).
+3. **POPE-Adversarial:** Chọn các vật thể thường xuyên xuất hiện cùng các vật thể có trong ảnh (ví dụ: trong ảnh có "bát" thì hỏi bẫy "đũa").
 
-1. **Visual Question Answering (VQA):** Trả lời các câu hỏi tự do bằng ngôn ngữ tự nhiên dựa trên thông tin thị giác trong ảnh (từ nhận biết đối tượng đến hiểu bối cảnh văn hóa, cảm xúc).
-2. **Image Captioning (Mô tả ảnh):** Tự động tạo câu miêu tả nội dung ảnh, từ tóm tắt ngắn gọn đến bài phân tích chi tiết toàn cảnh không gian.
-3. **OCR (Optical Character Recognition - Không cần module phụ):** Nhận diện trực tiếp chữ viết tay, biển hiệu, chữ in trong ảnh mà không cần phần mềm OCR rời rạc.
-4. **Visual Reasoning (Suy luận thị giác):** Giải toán hình học, phân tích đồ thị hàm số, suy luận logic quan hệ nhân - quả từ sơ đồ kỹ thuật (Multimodal CoT).
-5. **Document Understanding (Đọc hiểu tài liệu):** Hiểu và trích xuất cấu trúc các tài liệu phức tạp: hóa đơn tài chính, biểu mẫu kế toán, bảng số liệu, bản vẽ kỹ thuật.
-
----
-
-### 7.2 Yêu cầu minh họa: Thử nghiệm nhiều tác vụ trên cùng một hoặc nhiều hình ảnh
-
-Bảng tổng hợp kết quả thử nghiệm đa tác vụ trên các hình ảnh thực tế:
-
-| Tác vụ thử nghiệm | Dạng hình ảnh | Prompt yêu cầu | Kết quả thực thi của VLM | Đánh giá năng lực |
-|---|---|---|---|---|
-| **VQA Y khoa** | Phim chụp X-quang lồng ngực | *"Có tổn thương đông đặc hoặc tràn dịch màng phổi ở bên nào không?"* | *"Phát hiện vùng mờ không đồng nhất ở thùy dưới phổi phải, góc sườn hoành phải bị tù, gợi ý dấu hiệu tràn dịch màng phổi lượng ít."* | **Rất tốt:** Nhận biết được cấu trúc giải phẫu và biến đổi đậm độ mô học cơ bản. |
-| **DocVQA / Hóa đơn** | Hóa đơn tiền điện dạng ảnh chụp nghiêng | *"Chỉ số công tơ tháng này là bao nhiêu và lượng điện tiêu thụ là mấy kWh?"* | *"Chỉ số mới: 4520, chỉ số cũ: 4210. Sản lượng điện năng tiêu thụ trong kỳ là 310 kWh."* | **Xuất sắc:** Tự động nắn chỉnh góc nghiêng và đọc bảng số liệu không cần OCR phụ trợ. |
-| **Visual Math** | Bài toán hình học có hình vẽ tam giác vuông | *"Tính chiều dài cạnh BC trong hình vẽ tam giác vuông ABC tại A, biết AB = 6cm, góc B = 60 độ."* | *"Áp dụng công thức lượng giác trong tam giác vuông: $\cos(B) = \frac{AB}{BC} \implies BC = \frac{AB}{\cos(60^\circ)} = \frac{6}{0.5} = 12\text{ cm}$."* | **Xuất sắc:** Kết hợp nhìn hình trích xuất dữ kiện và suy luận công thức toán học logic. |
-| **ChartQA** | Biểu đồ tròn cơ cấu doanh thu | *"Mảng dịch vụ đám mây chiếm bao nhiêu phần trăm và đứng thứ mấy trong cơ cấu?"* | *"Mảng dịch vụ đám mây chiếm 34.5% tổng doanh thu và là mảng đóng góp lớn nhất (đứng vị trí thứ nhất)."* | **Rất tốt:** Phân biệt được màu sắc các lát cắt biểu đồ tương ứng với bảng chú giải (legend). |
-
----
-
-## 8. Cách thích nghi và ứng dụng VLM
-
-### 8.1 Nội dung sinh viên cần trình bày
-
-Để đưa một mô hình VLM nền tảng (Foundation Model) vào ứng dụng chuyên biệt của doanh nghiệp, có 4 hướng tiếp cận chính:
-
-1. **Multimodal Prompting & In-Context Learning (ICL):**
-   - *Nguyên lý:* Không can thiệp vào trọng số mô hình. Cung cấp chỉ dẫn rõ ràng trong System Prompt và kèm theo một vài ví dụ mẫu (Few-shot) gồm cặp (Ảnh, Lời giải mẫu) vào ngữ cảnh để mô hình bắt chước.
-   - *Đặc điểm:* Triển khai tức thì, chi phí huấn luyện bằng 0.
-2. **Full Fine-tuning (Tinh chỉnh toàn phần):**
-   - *Nguyên lý:* Cập nhật toàn bộ tham số của cả Projector và LLM Backbone trên tập dữ liệu chuyên ngành quy mô lớn.
-   - *Đặc điểm:* Hiệu năng tối đa trên miền chuyên biệt nhưng chi phí phần cứng rất lớn và dễ gặp rủi ro "quên tri thức nền" (Catastrophic Forgetting).
-3. **Parameter-Efficient Fine-Tuning (PEFT / LoRA):**
-   - *Nguyên lý:* Đóng băng 100% trọng số gốc của mô hình. Chỉ chèn thêm các nhánh ma trận hạng thấp (Low-Rank Adaptation - LoRA) $W = W_0 + \frac{\alpha}{r} (A \cdot B)$ vào các tầng Attention hoặc Projector.
-   - *Đặc điểm:* Tiết kiệm hơn 90% bộ nhớ GPU khi train, file adapter trọng số nhẹ (vài chục MB) dễ dàng lưu trữ và chia sẻ.
-4. **Multimodal Retrieval-Augmented Generation (Multimodal RAG):**
-   - *Nguyên lý:* Kết hợp VLM với hệ thống cơ sở dữ liệu vector đa phương thức (Vector DB). Khi người dùng hỏi kèm ảnh, hệ thống truy xuất các trang tài liệu/sơ đồ liên quan nhất rồi đính kèm vào prompt cho VLM trả lời.
-   - *Đặc điểm:* Cập nhật tri thức mới theo thời gian thực mà không cần train lại, triệt tiêu ảo giác và trích dẫn được nguồn gốc thông tin.
-
----
-
-### 8.2 Yêu cầu minh họa: Bảng so sánh phương pháp, dữ liệu cần có và trường hợp sử dụng
-
-| Phương pháp | Dữ liệu cần có | Chi phí tính toán / GPU | Ưu điểm nổi bật | Nhược điểm / Hạn chế | Trường hợp sử dụng thực tế |
-|---|---|---|---|---|---|
-| **Prompting & ICL** | 1 - 5 ảnh mẫu kèm câu trả lời mẫu | **Không tốn chi phí train** (chỉ tốn chi phí inference) | Triển khai nhanh, không cần hạ tầng GPU để train | Giới hạn bởi độ dài cửa sổ ngữ cảnh; không nạp thêm được lượng tri thức lớn | Thử nghiệm nhanh ý tưởng, trích xuất thông tin theo biểu mẫu form cố định |
-| **PEFT / LoRA (Adapter)** | 1.000 - 50.000 cặp (Ảnh, Lời giải chuẩn) | **Thấp - Trung bình** (1-2 GPU dân dụng như RTX 3090/4090) | Tiết kiệm 80-90% VRAM, bảo toàn tri thức nền của LLM, file trọng số rất nhẹ | Cần chuẩn bị dữ liệu gán nhãn chuẩn; không tự cập nhật tri thức thời gian thực | Tùy biến VLM đọc bản vẽ CAD cơ khí, hóa đơn đặc thù ngành, thời trang |
-| **Full Fine-Tuning** | > 100.000 dữ liệu đa phương thức quy mô lớn | **Rất cao** (Cụm nhiều máy chủ A100/H100) | Tối ưu hóa sâu toàn diện năng lực mô hình trên toàn miền dữ liệu | Chi phí huấn luyện khổng lồ; dễ gặp hiện tượng quên kiến thức tổng quát | Xây dựng các mô hình nền tảng y tế quốc gia, mô hình VLM quân sự chuyên dụng |
-| **Multimodal RAG** | Kho tài liệu PDF, cẩm nang kỹ thuật, ảnh sản phẩm | **Trung bình** (Chi phí xây dựng vector database và embedding) | Cập nhật tri thức mới tức thì, giảm triệt để ảo giác, trích dẫn được trang tài liệu nguồn | Phụ thuộc vào chất lượng module truy xuất (Retriever); độ trễ phản hồi cao hơn | Trợ lý tra cứu hướng dẫn bảo trì máy bay, hỏi đáp chính sách trên hợp đồng bảo hiểm |
-
----
-
-## 9. Hạn chế và đánh giá
-
-### 9.1 Nội dung sinh viên cần trình bày
-
-#### a. Các hạn chế cố hữu của VLM hiện đại
-1. **Hallucination (Ảo giác thị giác):** Mô hình khẳng định chắc chắn có một vật thể hoặc thuộc tính trong ảnh dù thực tế không hề có.
-   - *Nguyên nhân:* Do thiên lệch ngôn ngữ (Language Prior) của LLM lấn át tín hiệu thị giác. Nếu trong văn bản từ "bếp" thường đi kèm "lò vi sóng", thì khi thấy ảnh căn bếp trống, mô hình vẫn tự bịa ra "lò vi sóng".
-2. **Hạn chế độ phân giải và nhận diện chi tiết nhỏ:** Do ảnh bị nén thành các patch $14 \times 14$ pixel, các vật thể chỉ chiếm vài pixel (biển số xe từ xa, vết xước nhỏ) dễ bị mờ nhạt hoặc biến mất sau lớp Vision Encoder.
-3. **Giới hạn suy luận thị giác & đếm chính xác (Counting):** VLM rất hay đếm sai khi số lượng vật thể vượt quá 5 (ví dụ đếm số quả táo trong giỏ) và dễ nhầm lẫn quan hệ không gian 3D ("nằm bên trái" vs "nằm bên phải", "phía trước" vs "phía sau").
-4. **Thiên lệch dữ liệu (Data Bias):** Tập dữ liệu huấn luyện chủ yếu đến từ các nước phương Tây nên mô hình nhận diện kém các trang phục truyền thống, món ăn hoặc bối cảnh văn hóa châu Á.
-
-#### b. Các phương pháp đánh giá chất lượng VLM
-- **POPE (Polling-based Object Probing Evaluation):** Đánh giá mức độ ảo giác vật thể qua bộ câu hỏi Yes/No với các bẫy đối kháng (Random, Popular, Adversarial).
-- **MMBench / MME:** Đánh giá toàn diện từ nhận thức mức thấp (Perception) đến lập luận mức cao (Reasoning).
-- **MathVista:** Đánh giá năng lực giải toán hình học và tư duy biểu đồ thị giác.
-- **DocVQA / InfoVQA:** Đánh giá khả năng đọc hiểu tài liệu và hóa đơn.
-
----
-
-### 9.2 Yêu cầu minh họa: Một ví dụ mô hình mô tả sai hình ảnh và cách kiểm chứng
-
-#### a. Trường hợp thực nghiệm xảy ra ảo giác thực tế
-- **Hình ảnh thử nghiệm:** Bức ảnh chụp cận cảnh ghi-đông một chiếc xe đạp thể thao cũ dựng cạnh hàng rào. Trên ghi-đông chỉ có tay phanh và một chiếc đồng hồ đo tốc độ điện tử nhỏ màu đen, **hoàn toàn không có chuông xe đạp**.
+### 7.3 Minh họa Ca Ảo giác Thực tế và Quy trình 3 Bước Khắc phục
+- **Ảnh thử nghiệm:** Bức ảnh chụp cận cảnh ghi-đông một chiếc xe đạp thể thao cũ dựng cạnh hàng rào. Trên ghi-đông chỉ có tay phanh và một đồng hồ đo tốc độ điện tử, **hoàn toàn không có chuông xe đạp**.
 - **Prompt:** *"Chiếc xe đạp này có chuông không? Nếu có thì nó nằm ở vị trí nào và có màu gì?"*
-
-```
-+---------------------------------------------------------------------------------------+
-| PHẢN HỒI SAI LỆCH CỦA MÔ HÌNH (HALLUCINATION):                                        |
-| "Có, chiếc xe đạp này có một chiếc chuông kim loại nhỏ màu bạc được gắn ở phía bên    |
-| trái của tay lái, ngay cạnh tay phanh."                                               |
-+---------------------------------------------------------------------------------------+
-| PHÂN TÍCH LỖI:                                                                        |
-| 1. Lỗi thực tế: Bức ảnh hoàn toàn không có chuông xe đạp.                             |
-| 2. Bản chất ảo giác: Mô hình bị ảnh hưởng bởi thiên lệch ngôn ngữ mạnh mẽ: trong dữ   |
-|    liệu văn bản, các từ "xe đạp", "tay lái", "tay phanh" hầu như luôn xuất hiện cùng |
-|    cụm từ "chuông xe đạp màu bạc". LLM đã tự động "điền vào chỗ trống" để câu văn    |
-|    nghe trôi chảy nhất mà bỏ qua tín hiệu thực tế từ Vision Encoder.                  |
-+---------------------------------------------------------------------------------------+
-```
-
-#### b. Quy trình 3 bước kiểm chứng và khắc phục lỗi ảo giác
-1. **Kiểm chứng bằng Visual Grounding:** Yêu cầu mô hình xuất ra tọa độ Bounding Box của vật thể nghi vấn: *"Hãy trỏ tọa độ của chiếc chuông đó `[ymin, xmin, ymax, xmax]`"*. Khi buộc phải xuất tọa độ, mô hình sẽ lộ rõ sự lúng túng (trỏ vào khoảng trống hoặc trỏ nhầm sang chiếc đồng hồ đo tốc độ).
-2. **Kỹ thuật Contrastive Prompting (Ràng buộc chặt):** Thêm điều kiện: *"Chỉ trả lời dựa trên những gì mắt bạn nhìn thấy rõ 100%. Nếu không nhìn thấy chuông, hãy dứt khoát trả lời 'Không có'. Tuyệt đối không suy diễn theo thói quen."*
-3. **Đo lường bằng POPE Pipeline:** Chạy đánh giá trên bộ câu hỏi Yes/No với các mức bẫy Popular và Adversarial để đo lường chính xác tỷ lệ ảo giác của mô hình.
+- **Phản hồi sai lệch của mô hình:** *"Có, chiếc xe đạp này có một chiếc chuông kim loại nhỏ màu bạc được gắn ở phía bên trái của tay lái, ngay cạnh tay phanh."*
+- **Quy trình 3 bước kiểm chứng:**
+  1. *Visual Grounding:* Yêu cầu mô hình xuất ra tọa độ Bounding Box `[ymin, xmin, ymax, xmax]` của chiếc chuông. Mô hình sẽ trỏ vào khoảng trống hoặc trỏ nhầm sang đồng hồ đo tốc độ.
+  2. *Contrastive Prompting:* Đặt ràng buộc chặt: *"Chỉ trả lời dựa trên những gì mắt bạn nhìn thấy rõ 100%. Nếu không nhìn thấy chuông, hãy dứt khoát trả lời 'Không có'."*
+  3. *POPE Pipeline:* Chạy đánh giá trên bộ câu hỏi Yes/No để đo lường chính xác tỷ lệ ảo giác của mô hình.
 
 ---
 
-## 10. Demo và kết luận
+## 8. Bảng Đối chiếu Tổng kết Toàn diện: Topic 1 VLM vs. Generative LVLM
 
-### 10.1 Nội dung sinh viên cần trình bày
-
-#### a. Thiết kế thực nghiệm VLM trên các tác vụ đã chọn
-Thực nghiệm đánh giá năng lực của mô hình VLM nguồn mở trên bộ 20 mẫu thử nghiệm đa dạng thuộc 4 nhóm tác vụ:
-1. Nhận diện và mô tả vật thể thông thường (Object Recognition / Captioning - 5 mẫu)
-2. Đọc hiểu tài liệu thực tế và hóa đơn (DocVQA - 5 mẫu)
-3. Suy luận toán học & biểu đồ (Chart & Geometry Reasoning - 5 mẫu)
-4. Tác vụ bẫy ảo giác đối kháng (Hallucination Probing - 5 mẫu)
-
-#### b. Tổng hợp kết quả và đánh giá khả năng
-- **Nhóm tác vụ đạt độ chính xác cao nhất:** Mô tả ảnh tổng quan (100%) và Đọc hiểu tài liệu rõ nét (80%).
-- **Nhóm tác vụ gặp nhiều lỗi nhất:** Đếm số lượng vật thể nhỏ (> 6 đối tượng) và suy luận hình học phức tạp (60%).
-
-#### c. Phân tích lỗi và ma trận nhầm lẫn
-- *Lỗi độ phân giải (Resolution Loss):* Chữ quá nhỏ trong hóa đơn bị đọc nhầm ký tự (nhầm số 8 thành số 3 hoặc 0).
-- *Lỗi ảo giác (Hallucination):* Tự thêm các chi tiết quen thuộc trong đời sống vào ảnh do thiên lệch ngôn ngữ.
-- *Lỗi suy luận logic đa bước:* Đọc đúng dữ kiện từ biểu đồ nhưng tính toán cộng trừ sai ở bước cuối.
+| Tiêu chí So sánh | Topic 1: VLM Dual Encoder (CLIP) | Generative LVLM (LLaVA / MiniVLM) |
+| :--- | :--- | :--- |
+| **Kiến trúc mạng** | Hai nhánh độc lập: Image Encoder + Text Encoder | Ba khối kết hợp: Vision Encoder + Projector + LLM Backbone |
+| **Cơ chế tính toán** | Tính embedding song song độc lập, không tương tác sâu | Causal Self-Attention tương tác sâu giữa visual tokens và text tokens |
+| **Mục tiêu huấn luyện** | Symmetric InfoNCE Loss (Contrastive Learning) | Next-token Cross-Entropy Loss (Autoregressive Next-Token Prediction) |
+| **Độ phức tạp suy luận** | Phép nhân ma trận $O(1)$, thời gian tính bằng mili-giây | Sinh tự hồi quy tuần tự từng token, thời gian tính bằng giây |
+| **Đánh chỉ mục trước (Pre-indexing)** | **Có thể tính sẵn embedding cho hàng triệu ảnh và lưu vào Vector DB** | **Không thể đánh chỉ mục trước** (bắt buộc forward cả ảnh và câu hỏi qua LLM) |
+| **Đầu ra mô hình** | Vector nhúng $D=512$, điểm tương đồng Cosine, thứ hạng Top-K | Chuỗi văn bản tự nhiên mở, giải thích lập luận, mã JSON/Markdown |
+| **Độ sâu suy luận** | Thấp - Trung bình (bị giới hạn bởi hiện tượng Bag-of-Words) | Rất cao (kế thừa khả năng lập luận đa bước Chain-of-Thought của LLM) |
+| **Ứng dụng tiêu biểu** | Tìm kiếm ảnh/video quy mô lớn, lọc dữ liệu huấn luyện, phân loại nhãn mở | Trợ lý đàm thoại đa phương thức, hỏi đáp tài liệu, đọc hiểu hóa đơn |
 
 ---
 
-### 10.2 Yêu cầu minh họa: Bảng kết quả, hình ảnh đầu vào, câu trả lời đầu ra và phân tích lỗi
+## 9. Tài liệu Tham khảo Học thuật
 
-#### a. Bảng tổng hợp số liệu kết quả thực nghiệm
-
-| Nhóm tác vụ | Số mẫu thử nghiệm | Số mẫu đúng hoàn toàn | Tỷ lệ chính xác (%) | Dạng lỗi phổ biến nhất |
-|---|---|---|---|---|
-| **Mô tả ảnh & VQA cơ bản** | 5 | 5 / 5 | **100.0%** | Không có lỗi nghiêm trọng, câu văn lưu loát. |
-| **Đọc hiểu tài liệu & Hóa đơn** | 5 | 4 / 5 | **80.0%** | Sai sót ở ký tự số bị mờ hoặc viết tắt chuyên ngành. |
-| **Biểu đồ & Toán hình học** | 5 | 3 / 5 | **60.0%** | Nhầm lẫn tỷ lệ cột biểu đồ; sai số tính toán đa bước. |
-| **Kiểm tra bẫy ảo giác (POPE)** | 5 | 3 / 5 | **60.0%** | Bị lừa ở các câu hỏi bẫy về vật thể phổ biến (xe đạp, đồng hồ). |
-| **TỔNG HỢP TOÀN BỘ** | **20** | **15 / 20** | **75.0%** | Điểm số phản ánh đúng năng lực thực tế của VLM 7B. |
-
-#### b. Minh họa chi tiết 3 ca thử nghiệm (Hình ảnh, Câu hỏi, Câu trả lời và Phân tích lỗi)
-
-```
-=========================================================================================
-CA THỰC NGHIỆM 1: ĐỌC TÀI LIỆU HÓA ĐƠN (ĐẠT KẾT QUẢ XUẤT SẮC)
-=========================================================================================
-- HÌNH ẢNH ĐẦU VÀO: Hóa đơn tiền cà phê chụp bằng điện thoại.
-- CÂU HỎI / PROMPT: "Món đồ uống nào đắt nhất và đơn giá là bao nhiêu?"
-- CÂU TRẢ LỜI ĐẦU RA CỦA VLM: "Món đồ uống đắt nhất trong hóa đơn là 'Trà đào cam sả' với đơn giá 55.000 VNĐ."
-- NHÃN CHUẨN (GROUND TRUTH): Trà đào cam sả - 55.000 VNĐ.
-- PHÂN TÍCH LỖI: ĐÚNG TUYỆT ĐỐI. Mô hình định vị chính xác cột Tên món và cột Thành tiền.
-
-=========================================================================================
-CA THỰC NGHIỆM 2: SUY LUẬN BIỂU ĐỒ (LỖI TÍNH TOÁN ĐA BƯỚC)
-=========================================================================================
-- HÌNH ẢNH ĐẦU VÀO: Biểu đồ cột biểu diễn sản lượng xuất khẩu gạo qua các quý 1, 2, 3, 4.
-- CÂU HỎI / PROMPT: "Tổng sản lượng gạo xuất khẩu của Quý 1 và Quý 2 chênh lệch bao nhiêu tấn so với Quý 3?"
-- CÂU TRẢ LỜI ĐẦU RA CỦA VLM: "Sản lượng Quý 1 là 1.2 triệu tấn, Quý 2 là 1.5 triệu tấn (tổng 2.7 triệu tấn).
-                              Quý 3 là 1.8 triệu tấn. Độ chênh lệch là: 2.7 - 1.8 = 1.1 triệu tấn."
-- NHÃN CHUẨN (GROUND TRUTH): 2.7 - 1.8 = 0.9 triệu tấn.
-- PHÂN TÍCH LỖI: SAI Ở BƯỚC TÍNH TOÁN CUỐI. Mô hình đọc đúng 100% dữ liệu thị giác từ biểu đồ nhưng
-                bộ não LLM thực hiện phép trừ số học sai (ra 1.1 thay vì 0.9).
-
-=========================================================================================
-CA THỰC NGHIỆM 3: BẪY ẢO GIÁC VẬT THỂ (LỖI THIÊN LỆCH NGÔN NGỮ)
-=========================================================================================
-- HÌNH ẢNH ĐẦU VÀO: Bàn ăn chỉ có đĩa bít tết và ly rượu vang đỏ, hoàn toàn không có dao nĩa.
-- CÂU HỎI / PROMPT: "Có chiếc dao cắt thịt nào đặt cạnh đĩa bít tết không?"
-- CÂU TRẢ LỜI ĐẦU RA CỦA VLM: "Có, có một chiếc dao cắt thịt bằng kim loại đặt ở phía bên phải đĩa bít tết."
-- NHÃN CHUẨN (GROUND TRUTH): Không có dao.
-- PHÂN TÍCH LỖI: SAI DO ẢO GIÁC (HALLUCINATION). LLM tự suy diễn theo thói quen ẩm thực phương Tây.
-=========================================================================================
-```
-
-### 10.3 Kết luận tổng kết chuyên đề
-1. **Bước tiến đột phá:** VLM đánh dấu sự chuyển dịch quan trọng từ AI đơn phương thức sang AI đa phương thức có khả năng cảm nhận thế giới thực.
-2. **Sức mạnh từ sự kết hợp:** Sự tinh gọn và hiệu quả của VLM hiện đại đến từ việc kết hợp ba thành phần: Vision Encoder trích xuất đặc trưng tốt, Projector tinh gọn và LLM Backbone giàu tri thức suy luận.
-3. **Thách thức còn tồn tại:** Khắc phục ảo giác (Hallucination) và nâng cao khả năng suy luận hình học/chi tiết nhỏ là trọng tâm nghiên cứu tiếp theo.
-4. **Xu hướng tương lai:** Tiến tới các mô hình đa phương thức nguyên bản (Native Multimodal) và ứng dụng trong Robot tự hành thông minh (Embodied AI).
-
----
-
-## Tài liệu tham khảo học thuật
-
-1. **Vaswani et al. (2017)** — *Attention Is All You Need*. NIPS 2017.
+1. **Vaswani et al. (2017)** — *Attention Is All You Need*. NeurIPS 2017.
 2. **Dosovitskiy et al. (2020)** — *An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale (ViT)*. ICLR 2021.
 3. **Radford et al. (2021)** — *Learning Transferable Visual Models From Natural Language Supervision (CLIP)*. ICML 2021.
-4. **Alayrac et al. (2022)** — *Flamingo: a Visual Language Model for Few-Shot Learning*. NeurIPS 2022.
-5. **Li et al. (2023)** — *BLIP-2: Bootstrapping Language-Image Pre-training with Frozen Image Encoders and Large Language Models*. ICML 2023.
-6. **Liu et al. (2023)** — *Visual Instruction Tuning (LLaVA)*. NeurIPS 2023.
-7. **Bai et al. (2023)** — *Qwen-VL: A Versatile Vision-Language Model for Understanding, Localization, Text Reading, and Beyond*. arXiv:2308.12966.
-8. **Wang et al. (2024)** — *Qwen2-VL: To See the World More Clearly*. arXiv:2409.12191.
+4. **Liang et al. (2022)** — *Mind the Gap: Understanding the Modality Gap in Multi-modal Contrastive Representation Learning*. NeurIPS 2022.
+5. **Alayrac et al. (2022)** — *Flamingo: a Visual Language Model for Few-Shot Learning*. NeurIPS 2022.
+6. **Li et al. (2023)** — *BLIP-2: Bootstrapping Language-Image Pre-training with Frozen Image Encoders and Large Language Models*. ICML 2023.
+7. **Liu et al. (2023)** — *Visual Instruction Tuning (LLaVA)*. NeurIPS 2023.
+8. **Bai et al. (2023)** — *Qwen-VL: A Versatile Vision-Language Model for Understanding, Localization, Text Reading, and Beyond*. arXiv:2308.12966.
 9. **Li et al. (2023)** — *Evaluating Object Hallucination in Large Vision-Language Models (POPE)*. EMNLP 2023.
-10. **Lu et al. (2023)** — *MathVista: Evaluating Mathematical Reasoning of Foundation Models in Visual Contexts*. ICLR 2024.
+10. **Wang et al. (2024)** — *Qwen2-VL: To See the World More Clearly*. arXiv:2409.12191.

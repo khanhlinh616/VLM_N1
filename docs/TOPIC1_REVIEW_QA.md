@@ -7,6 +7,9 @@ Tài liệu này cung cấp câu trả lời học thuật chuyên sâu cho 5 c�
 
 ## Câu hỏi 1: Cơ chế nào giúp hai vector từ hai không gian hoàn toàn khác nhau (pixel ảnh và token văn bản) có thể so sánh trực tiếp bằng Cosine Similarity?
 
+### Câu trả lời chốt (1 dòng):
+Mô hình sử dụng hai tầng chiếu tuyến tính độc lập (Linear Projections) để ánh xạ đặc trưng thị giác và văn bản về cùng không gian ẩn $D = 512$, sau đó bắt buộc chuẩn hóa $L_2$ lên mặt cầu đơn vị, biến Cosine Similarity thành tích vô hướng đo độ tương đồng ngữ nghĩa.
+
 ### Cơ sở Toán học và Cơ chế Biến đổi:
 Hai phương thức hình ảnh và văn bản ban đầu tồn tại ở hai miền biểu diễn hoàn toàn khác biệt:
 - **Không gian thị giác:** Ảnh đầu vào $x_{\text{image}} \in \mathbb{R}^{3 \times 224 \times 224}$ được Vision Transformer (ViT-B/32) chia thành 49 patches kích thước $32 \times 32$ và 1 token `[CLS]`, xử lý qua 12 khối Transformer để tạo ra vector đặc trưng toàn cục $h_I \in \mathbb{R}^{768}$.
@@ -33,6 +36,9 @@ Hai phương thức hình ảnh và văn bản ban đầu tồn tại ở hai mi
 
 ## Câu hỏi 2: Tại sao hàm mất mát của CLIP lại cần đối xứng (Symmetric InfoNCE: Image-to-Text và Text-to-Image)? Nếu chỉ dùng một chiều thì điều gì sẽ xảy ra?
 
+### Câu trả lời chốt (1 dòng):
+Hàm mất mát đối xứng ép cả hai chiều phân loại trong batch cùng hội tụ, ngăn chặn hiện tượng sụp đổ biểu diễn (Representation Collapse) về điểm trung tâm (Hubness) và bảo toàn tính cân bằng gradient cho cả hai chiều truy xuất Text-to-Image và Image-to-Text.
+
 ### Cơ chế Đối xứng của Symmetric InfoNCE:
 Trong một mini-batch kích thước $N$, có $N^2$ điểm tương đồng $S_{i,j} = (\hat{e}_{I_i} \cdot \hat{e}_{T_j}^T) / \tau$. Hàm mất mát gồm hai thành phần:
 - **Chiều Ảnh sang Văn bản (Image-to-Text Loss - Hàng ma trận):** Với mỗi ảnh $I_i$, phân loại đúng mô tả $T_i$ trong số $N$ mô tả:
@@ -55,6 +61,9 @@ Nếu chỉ tối ưu hóa một chiều (chẳng hạn chỉ dùng $\mathcal{L}
 
 ## Câu hỏi 3: Phân tích sự đánh đổi (Trade-offs) giữa kiến trúc Dual Encoder (CLIP) và Kiến trúc Fusion/Generative (LLaVA/Flamingo)?
 
+### Câu trả lời chốt (1 dòng):
+Dual Encoder tối ưu hóa tuyệt đối cho tốc độ so khớp $O(1)$ và khả năng đánh chỉ mục trước (pre-indexing) trên kho dữ liệu khổng lồ, trong khi Generative LVLM chấp nhận chi phí tính toán cao và độ trễ sinh từ tự hồi quy để đổi lấy chiều sâu lập luận và năng lực sinh ngôn ngữ tự do.
+
 | Tiêu chí Đánh đổi | Dual Encoder (CLIP / Topic 1) | Generative LVLM (LLaVA / MiniVLM) |
 | :--- | :--- | :--- |
 | **Tốc độ suy luận (Inference Latency)** | **Cực nhanh (Phép nhân ma trận $O(1)$)**. Có thể so khớp hàng triệu vector trong vài mili-giây bằng FAISS. | **Chậm (Tự hồi quy Autoregressive Decoding)**. Phải sinh từng token tuần tự qua LLM, độ trễ từ hàng trăm mili-giây đến vài giây. |
@@ -65,6 +74,9 @@ Nếu chỉ tối ưu hóa một chiều (chẳng hạn chỉ dùng $\mathcal{L}
 ---
 
 ## Câu hỏi 4: Vai trò của Prompt Engineering trong Zero-Shot Classification: Tại sao "a photo of a {label}" vượt trội hơn nhãn đơn "{label}"? Ảnh hưởng của Multi-prompt Ensemble là gì?
+
+### Câu trả lời chốt (1 dòng):
+Prompt template và multi-prompt ensemble giúp căn chỉnh phân phối văn bản khớp với dữ liệu tiền huấn luyện WIT 400M, loại bỏ đa nghĩa và giảm phương sai, giúp tăng biên phân cách Cosine Margin lên đến +18.6%.
 
 ### Lý do Prompt Template vượt trội hơn Raw Label:
 1. **Phù hợp với phân phối dữ liệu tiền huấn luyện (Distribution Alignment):**
@@ -89,6 +101,9 @@ Mặc dù trên 8 danh mục thực tế (`beach`, `bicycle`, `car`, `cat`, `dog
 
 ## Câu hỏi 5: Phân tích kết quả thực nghiệm thực tế trên tập 40 ảnh và 10 query (Trích dẫn số liệu cụ thể từ summary_metrics.json và retrieval_results.csv)
 
+### Câu trả lời chốt (1 dòng):
+Hệ thống đạt Recall@1 = 70.0%, Recall@5 = 100.0% và MRR = 0.8250 trong Text-to-Image; 3 câu truy vấn không đạt Hit@1 (Q07, Q08, Q10) bộc lộ hạn chế cố hữu của Dual Encoder về độ lệch thành phần từ vựng và thiên lệch thực thể chính so với quan hệ nền.
+
 ### 1. Bảng Số liệu Tổng hợp Thực nghiệm:
 - **Kiến trúc:** `openai/clip-vit-base-patch32` (Số chiều nhúng $D = 512$, Tổng tham số ~151.3M).
 - **Tập dữ liệu thực tế:** 40 ảnh chụp thuộc 8 danh mục thật (`beach`, `bicycle`, `car`, `cat`, `dog`, `guitar`, `mountain`, `pizza`).
@@ -97,7 +112,7 @@ Mặc dù trên 8 danh mục thực tế (`beach`, `bicycle`, `car`, `cat`, `dog
   - **Recall@5:** **100.0%** (10/10 truy vấn tìm thấy ảnh mục tiêu trong Top-5).
   - **MRR (Mean Reciprocal Rank):** **0.8250**.
 - **Truy xuất Hình ảnh sang Văn bản (Image-to-Text):**
-  - **Recall@1:** **37.5%**, **Recall@5:** **97.5%**, **MRR:** **0.5517**.
+  - **Recall@1:** **37.5%** (15/40), **Recall@5:** **97.5%** (39/40), **MRR:** **0.5517**.
 - **Học tương phản Contrastive Learning (Batch 8 danh mục):**
   - **InfoNCE Total Loss khi khớp đúng:** **0.0074** (Image-to-Text: 0.0035, Text-to-Image: 0.0112, $\tau = 0.01$, Logit Scale $= 100.0$).
   - **InfoNCE Total Loss khi xáo trộn nhãn:** **4.1481** (Bị phạt gấp 560 lần).
@@ -106,16 +121,16 @@ Mặc dù trên 8 danh mục thực tế (`beach`, `bicycle`, `car`, `cat`, `dog
 Trong số 10 câu truy vấn thực nghiệm, có đúng 3 câu ở mức độ Medium và Hard không đạt Hit@1 (nhưng đều đạt Hit@5):
 
 1. **Trường hợp Q07 ("an acoustic wooden guitar resting indoors", độ khó: Medium):**
-   - **Kết quả:** Top-1 trả về `img_guitar_04` (sim 0.2882, đàn guitar điện) thay vì `img_guitar_01` (đàn guitar gỗ trong nhà, đứng ở Rank 2 với sim 0.2847).
-   - **Nguyên nhân kỹ thuật:** Từ khóa chủ thể "guitar" có trọng số biểu diễn áp đảo trong Text Transformer so với cụm tính từ bổ nghĩa "acoustic wooden". Cấu trúc hình học của cần đàn và dây đàn ở cả hai ảnh đều kích hoạt đặc trưng thị giác rất mạnh (compositionality failure).
+   - **Kết quả:** Top-1 trả về `img_guitar_02` (sim 0.2972, Hit@1 = False) thay vì các ảnh mục tiêu được gán nhãn `img_guitar_01` (đứng ở Rank 2 với sim 0.2921, Hit@5 = True, Reciprocal Rank = 0.50) và `img_guitar_03` (đứng ở Rank 4).
+   - **Nguyên nhân kỹ thuật:** Từ khóa chủ thể "guitar" có trọng số biểu diễn áp đảo trong Text Transformer so với cụm tính từ bổ nghĩa "acoustic wooden". Cấu trúc hình học của cây đàn guitar ở ảnh `img_guitar_02` kích hoạt đặc trưng thị giác rất mạnh, lấn át tính chất mộc của đàn gỗ (compositionality failure).
 2. **Trường hợp Q08 ("an electric guitar on stage under concert lights", độ khó: Hard):**
-   - **Kết quả:** Top-1 trả về `img_guitar_03` (sim 0.3015) thay vì `img_guitar_04` (Rank 2) hay `img_guitar_02` (Rank 3).
+   - **Kết quả:** Top-1 trả về `img_guitar_03` (sim 0.3272, Hit@1 = False) thay vì các ảnh mục tiêu `img_guitar_02` (Rank 3) và `img_guitar_04` (Rank 2, Reciprocal Rank = 0.50).
    - **Nguyên nhân kỹ thuật:** Ánh đèn vàng ấm áp trong nhà ở ảnh `img_guitar_03` kích hoạt tương quan mạnh với cụm "concert lights", làm lu mờ yếu tố sân khấu biểu diễn vốn nằm ở hậu cảnh tối.
 3. **Trường hợp Q10 ("a mountain valley with clear reflection in lake water", độ khó: Hard):**
-   - **Kết quả:** Top-1 trả về `img_mountain_02` (sim 0.2785, vách núi đá khô cằn) trong khi ảnh hồ nước soi bóng núi `img_mountain_05` đứng ở Rank 3 (sim 0.2690).
+   - **Kết quả:** Top-1 trả về `img_mountain_01` (sim 0.2648, Hit@1 = False) trong khi ảnh hồ nước soi bóng núi `img_mountain_05` đứng ở Rank 4 (sim 0.2520, Hit@5 = True, Reciprocal Rank = 0.25).
    - **Nguyên nhân kỹ thuật:** CLIP ưu tiên đặc trưng thực thể chính (đỉnh núi đá nhọn sắc nét) hơn là mối quan hệ vật lý phức tạp giữa ngọn núi và sự phản chiếu bóng trên mặt nước (reflection).
 
 ### Kết luận về Giới hạn của CLIP và Ranh giới sang LVLM:
 - CLIP xuất sắc trong việc nhận diện thực thể tổng thể và phân loại nhãn mở (Zero-shot đạt 100% và Recall@5 đạt 100%).
 - Hạn chế cố hữu xuất phát từ việc nén toàn bộ bức ảnh về một vector duy nhất 512 chiều: mô hình gặp lỗi "túi từ" (Bag-of-Words visual bias), khó suy luận quan hệ không gian, không đọc được văn bản chi tiết trên hóa đơn ở độ phân giải 224x224, và không thể sinh câu trả lời tự do do thiếu Autoregressive Language Decoder.
-- Để khắc phục các hạn chế này, cần chuyển dịch sang kiến trúc Large Vision-Language Models (LVLM) với bộ kết nối Projector và mô hình ngôn ngữ lớn LLM như đã đối chiếu trong Phần II.
+- Để khắc phục các hạn chế này, cần chuyển dịch sang kiến trúc Large Vision-Language Models (LVLM) với bộ kết nối Projector và mô hình ngôn ngữ lớn LLM như đã đối chiếu trong Phần II của tài liệu chuyên đề.
