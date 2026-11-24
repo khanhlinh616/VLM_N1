@@ -73,6 +73,35 @@ Khác biệt hoàn toàn với các kiến trúc kết hợp sâu (Cross-Attenti
 ```
 
 ### 2.1 Nhánh Thị giác (Image Encoder — ViT-B/32)
+
+```mermaid
+flowchart TD
+    subgraph Image
+        X[Image X ∈ ℝ^{3×224×224}]
+        subgraph Encoder
+            VI[ViT-B/32]
+            H_I[h_I ∈ ℝ^{768}]
+            W_I[Projection W_I (768→512)]
+            e_I[e_I]
+            L2_I[L2 Normalize]
+            ê_I[ĥ_I]
+        end
+    end
+    subgraph Text
+        T[Prompt T]
+        subgraph Encoder
+            TE[Transformer]
+            H_T[h_T ∈ ℝ^{512}]
+            W_T[Projection W_T (512→512)]
+            e_T[e_T]
+            L2_T[L2 Normalize]
+            ê_T[ĥ_T]
+        end
+    end
+    X --> VI --> H_I --> W_I --> e_I --> L2_I --> ê_I
+    T --> TE --> H_T --> W_T --> e_T --> L2_T --> ê_T
+    ê_I -->|Cosine Similarity| ê_T
+```
 1. Ảnh đầu vào $X \in \mathbb{R}^{3 \times 224 \times 224}$ được chia thành lưới không gian $7 \times 7 = 49$ patches độc lập, mỗi patch có kích thước $32 \times 32 \times 3 = 3072$ giá trị pixel.
 2. Mỗi patch được duỗi phẳng và chiếu tuyến tính sang vector ẩn chiều $d_v = 768$.
 3. Một token học được `[CLS]` được chèn vào vị trí đầu tiên, kết hợp với 1D Positional Embedding học được, tạo thành chuỗi 50 tokens: $Z_0 \in \mathbb{R}^{50 \times 768}$.
