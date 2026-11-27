@@ -71,7 +71,7 @@ Xét một mini-batch gồm $N$ cặp huấn luyện $\{(I_1, T_1), (I_2, T_2), 
 
 ### Minh chứng Thực nghiệm trên Batch 8 Danh mục:
 - Khi cặp đúng nhãn (Aligned Batch): $\mathcal{L}_{I \to T} = 0.0035, \mathcal{L}_{T \to I} = 0.0112 \implies \mathcal{L}_{\text{total}} = \mathbf{0.0074}$ ($\tau = 0.01$, `logit_scale` $= 100.0$).
-- Khi hoán đổi nhãn ngẫu nhiên (Shuffled Batch): $\mathcal{L}_{\text{total}} = \mathbf{4.1481}$ (Mức phạt tăng vọt **560.5 lần**).
+- Khi hoán đổi vòng tròn cố định (Shuffled Batch): $\mathcal{L}_{\text{total}} = \mathbf{9.8723}$ (Mức phạt tăng vọt **1339.3 lần**).
 
 ---
 
