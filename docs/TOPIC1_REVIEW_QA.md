@@ -116,7 +116,7 @@ Thay đổi cách viết prompt làm thay đổi trực tiếp chuỗi token IDs
   - **Strategy 1 (Raw Label `"{cls}"`):** Accuracy: **100.0%**, Mean Sim: **0.2684**, Margin: **0.0634**.
   - **Strategy 2 (Template `"a photo of a {cls}."`):** Accuracy: **100.0%**, Mean Sim: **0.2833**, Margin: **0.0719** (Margin tăng **+13.4%**).
   - **Strategy 3 (7-Prompt Ensemble):** Accuracy: **100.0%**, Mean Sim: **0.2849**, Margin: **0.0752** (Margin tăng **+18.6%**).
-  - **Strategy 4 (Prompt lệch phong cách `"sketch of a {cls}."`):** Accuracy: **100.0%**, Mean Sim: **0.2358** (giảm **-17.2%**), nhưng Mean Margin đạt **0.0779** (cao nhất trong cả 4 chiến lược).
+  - **Strategy 4 (Prompt lệch phong cách `"a black and white sketch of a {cls}."` trên 40 ảnh thật):** Accuracy: **100.0%**, Mean Sim: **0.2358** (giảm **-17.2%**), nhưng Mean Margin đạt **0.0779** (cao nhất trong cả 4 chiến lược).
 
 ### Phân tích Học thuật Quan trọng:
 1. **Về kết luận tối ưu:** Chiến lược Ensemble không "tối ưu toàn diện" trên mọi chỉ số, vì Strategy 4 có Margin cao nhất (**0.0779** > **0.0752**). 
@@ -177,7 +177,7 @@ CLIP là mô hình đối sánh (Discriminative Dual Encoder) gồm hai nhánh �
   - *Giải thích chênh lệch:* Zero-shot Classification đạt 100% vì chỉ phải chọn giữa 8 nhãn lớp thô (dog, cat, car,... có ranh giới thị giác rất rõ). Trong khi đó ở I2T, mô hình phải chọn chính xác câu mô tả cụ thể 1-đối-1 duy nhất trong số 40 câu văn chi tiết (trong đó có 5 câu khác nhau đều mô tả về chó với ngữ cảnh gần nhau). Dù vậy, R@5 đạt 97.5% chứng minh câu mô tả chính xác hầu như luôn nằm trong Top-5.
 - **Học tương phản Contrastive Loss (Batch 8 danh mục):**
   - Cặp đúng (Aligned Batch): $\mathcal{L}_{\text{total}} = \mathbf{0.0074}$ ($\tau = 0.01$, Logit Scale $= 100.0$).
-  - Hoán đổi ngẫu nhiên (Shuffled Batch): $\mathcal{L}_{\text{total}} = \mathbf{4.1481}$ (Mức phạt tăng gấp **560.5 lần**).
+  - Hoán đổi vòng tròn cố định (Shuffled Batch): $\mathcal{L}_{\text{total}} = \mathbf{9.8723}$ (Mức phạt tăng gấp **1339.3 lần**).
 
 ### 2. Phân tích Chi tiết 3 Ca Lỗi Top-1 trong Thử nghiệm Truy xuất (Dưới dạng Giả thuyết):
 Trong 10 truy vấn phân tầng, có đúng 3 truy vấn ở mức Medium/Hard không đạt Hit@1 (nhưng 100% đều đạt Hit@5):

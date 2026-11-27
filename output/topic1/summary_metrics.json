@@ -55,6 +55,8 @@
     "contrastive_loss_total": 0.0074,
     "contrastive_loss_i2t": 0.0035,
     "contrastive_loss_t2i": 0.0112,
+    "contrastive_loss_shuffled": 9.8723,
+    "shuffled_penalty_ratio": 1339.3,
     "temperature": 0.01,
     "logit_scale": 100.0
   },

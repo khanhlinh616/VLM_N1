@@ -189,9 +189,9 @@ Khảo sát ma trận đối sánh $8 \times 8$ trên batch gồm 8 ảnh đại
   - $\mathcal{L}_{I \to T} = 0.0035$
   - $\mathcal{L}_{T \to I} = 0.0112$
   - $\mathcal{L}_{\text{total}} = \mathbf{0.0074}$
-- **InfoNCE Loss khi xáo trộn nhãn ngẫu nhiên (Shuffled Batch):**
-  - $\mathcal{L}_{\text{total}} = \mathbf{4.1481}$
-- **Đánh giá hình phạt:** Mất căn chỉnh ngữ nghĩa khiến hàm mất mát tăng vọt từ $0.0074$ lên $4.1481$, tương ứng mức phạt gấp **560.5 lần**.
+- **InfoNCE Loss khi xáo trộn nhãn cố định (Shuffled Batch - hoán vị vòng tròn):**
+  - $\mathcal{L}_{\text{total}} = \mathbf{9.8723}$
+- **Đánh giá hình phạt:** Mất căn chỉnh ngữ nghĩa khiến hàm mất mát tăng vọt từ $0.0074$ lên $9.8723$, tương ứng mức phạt gấp **1339.3 lần**.
 
 ![Ma trận Contrastive Learning Batch 8x8](../output/topic1/contrastive_batch_matrix.png)
 
@@ -253,7 +253,7 @@ Zero-shot Classification trong CLIP thực chất là một bộ phân loại tu
 | **Strategy 1: Raw** | `"{cls}"` | **100.0%** | **0.2684** | **98.74%** | **0.0634** | Nhãn đơn thiếu ngữ cảnh câu tự nhiên của tập tiền huấn luyện WIT 400M. |
 | **Strategy 2: Template** | `"a photo of a {cls}."` | **100.0%** | **0.2833** | **99.46%** | **0.0719** | Biên phân cách tăng **+13.4%** nhờ căn chỉnh đúng phân phối câu hoàn chỉnh. |
 | **Strategy 3: Ensemble** | Trung bình 7 prompts | **100.0%** | **0.2849** | **99.56%** | **0.0752** | Độ tự tin cao nhất nhờ giảm phương sai ngẫu nhiên của các từ riêng lẻ. |
-| **Strategy 4: Prompt lệch phong cách** | `"sketch of a {cls}."` | **100.0%** | **0.2358** | **99.40%** | **0.0779** | Điểm tương đồng tuyệt đối sụt giảm mạnh **-17.2%** do lệch văn phong mô tả, nhưng Mean Margin lại đạt cao nhất. |
+| **Strategy 4: Prompt lệch phong cách** | `"a black and white sketch of a {cls}."` *(trên 40 ảnh thật)* | **100.0%** | **0.2358** | **99.40%** | **0.0779** | Điểm tương đồng tuyệt đối sụt giảm mạnh **-17.2%** do lệch văn phong mô tả giữa prompt phác thảo và ảnh thật, nhưng Mean Margin lại đạt cao nhất. |
 
 ![Độ nhạy Prompt Zero-shot 4 Panel](../output/topic1/zero_shot_prompt_sensitivity.png)
 
@@ -356,17 +356,18 @@ Trong 10 câu truy vấn, có đúng 3 câu không đạt Hit@1 (nhưng đều �
 ### 8.2 Thử nghiệm Vùng biên (Boundary Tests)
 Khảo sát phản ứng của Dual Encoder đối với các miền dữ liệu phi tự nhiên:
 
-1. **Thử nghiệm Đọc tài liệu Hóa đơn (Receipt - `sample_receipt.png`):**
-   - Phân loại tài liệu tổng thể: Điểm tương đồng với `"a photo of a retail store receipt or invoice"` đạt **0.2527**, so với `"a photo of a business data chart"` đạt **0.2501**.
-   - *Đánh giá:* Mức chênh lệch $0.0026$ là rất nhỏ, chỉ là dấu hiệu gợi ý bước đầu chứ chưa đủ căn cứ thống kê để khẳng định CLIP nhận biết tốt tài liệu hóa đơn.
-   - Thử nghiệm đọc số tiền: Câu có số tiền đúng (`"total amount 45.50 dollars"`) đạt sim **0.2359**, trong khi câu số tiền sai (`"total amount 999.99 dollars"`) đạt **0.2511**. CLIP thất bại trong việc phân biệt các ký tự số nhỏ ở độ phân giải $224 \times 224$.
-2. **Thử nghiệm Biểu đồ (Chart - `sample_chart.png`):**
-   - Đối sánh với `"a bar chart showing quarterly business revenue"` đạt điểm tương đồng **0.2680**.
-   - *Giới hạn đánh giá:* Con số này chưa có prompt đối chứng (như line chart, pie chart,...).
-   - **[TODO: cần chạy/bổ sung]:** Cần bổ sung prompt đối chứng về các dạng biểu đồ khác để xác định liệu mô hình có thực sự phân biệt được biểu đồ cột hay không.
-3. **Thử nghiệm Lỗi liên kết thuộc tính (Attribute Binding / Bag-of-Words Bias - `sample_geometry.png`):**
-   - Đối với ảnh chứa hình tròn đỏ và tam giác xanh lá: Cụm từ đúng `"a red circle and green triangle"` đạt sim **0.3337**, trong khi cụm từ hoán đổi màu sắc `"a green circle and red triangle"` đạt **0.3394**.
-   - *Đánh giá:* Mặc dù độ chênh lệch nhỏ ($0.0057$) và đây chỉ là quan sát trên 1 ảnh đơn lẻ, hiện tượng này gợi ý rằng mô hình có xu hướng nhận biết sự hiện diện của các khái niệm ("red", "green", "circle", "triangle") dưới dạng "túi từ" (bag-of-words) hơn là ràng buộc chặt chẽ thuộc tính màu sắc với đúng hình học.
+1. **Phân loại thể loại tài liệu (Document Classification trên 3 ảnh mẫu):**
+   - Hóa đơn (`sample_receipt.png`): **0.2527** so với **0.2501** (chênh **0.0026**).
+   - Biểu đồ (`sample_chart.png`): **0.2569** so với **0.2280** (chênh **0.0289**).
+   - Hình học (`sample_geometry.png`): **0.2586** so với **0.2572** (chênh **0.0014**).
+   - *Đánh giá:* Cả 3 ảnh đều phân loại đúng nhưng biên phân cách rất sát nút ($0.0014 - 0.0289$) do CLIP ViT-B/32 được tiền huấn luyện chủ yếu trên ảnh chụp tự nhiên (WIT 400M) nên độ phân tách kém trên đồ họa/tài liệu.
+2. **Thử nghiệm Đọc tài liệu Hóa đơn (OCR trên `sample_receipt.png`):**
+   - Câu có số tiền đúng (`"a receipt showing total amount 45.50 dollars"`) đạt sim **0.2359**, trong khi câu số tiền bịa (`"a receipt showing total amount 999.99 dollars"`) đạt **0.2511**. CLIP thất bại trong việc phân biệt các ký tự số nhỏ ở độ phân giải $224 \times 224$.
+3. **Thử nghiệm Đọc giá trị Biểu đồ (ChartQA trên `sample_chart.png`):**
+   - Câu mô tả đúng (`"a bar chart where Q4 has the highest revenue of 90"`) đạt sim **0.2655**, trong khi câu mô tả sai (`"a bar chart where Q1 has the highest revenue of 90"`) đạt **0.2699**. CLIP không thể đối chiếu nhãn trục hoành (Q1 vs Q4) với chiều cao cột tương ứng để suy luận định lượng.
+4. **Thử nghiệm Lỗi liên kết thuộc tính (Attribute Binding / Bag-of-Words Bias trên `sample_geometry.png`):**
+   - Cụm từ đúng (`"a digital graphic with a red circle at the top and a green triangle in the center"`) đạt sim **0.3235**, trong khi cụm từ đảo màu (`"a digital graphic with a green circle at the top and a red triangle in the center"`) đạt **0.3243**.
+   - *Đánh giá:* CLIP xử lý văn bản gần như "túi từ" (Bag-of-Words), ghi nhận sự hiện diện của các khái niệm màu sắc và hình dạng nhưng không ràng buộc được đúng thuộc tính với từng vật thể.
 
 ---
 

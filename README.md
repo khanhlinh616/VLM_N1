@@ -17,11 +17,11 @@ Toàn bộ thực nghiệm được đo đạc tự động trên tập dữ li�
 Để theo dõi trực quan toàn bộ quy trình, bảng biểu và đồ thị phân tích mà không cần cài đặt môi trường cục bộ:
 
 * **Xem trực tiếp trên nbviewer (khuyến nghị xem trực quan đầy đủ, không bị cắt trang):**  
-  [Xem VLM_Topic1_Master.ipynb trên nbviewer](https://nbviewer.org/github/khanhlinh616/VLM_N1/blob/master/notebook/VLM_Topic1_Master.ipynb)
+  [Xem VLM_Topic1.ipynb trên nbviewer](https://nbviewer.org/github/khanhlinh616/VLM_N1/blob/master/notebook/VLM_Topic1.ipynb)
 * **Mở và chạy trực tiếp trên Google Colab:**  
-  [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/khanhlinh616/VLM_N1/blob/master/notebook/VLM_Topic1_Master.ipynb)
+  [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/khanhlinh616/VLM_N1/blob/master/notebook/VLM_Topic1.ipynb)
 * **Tệp cục bộ trong kho mã nguồn:**  
-  [`notebook/VLM_Topic1_Master.ipynb`](notebook/VLM_Topic1_Master.ipynb) (Đã lưu tĩnh 100% outputs của cả 31 cells, sẵn sàng xem offline).
+  [`notebook/VLM_Topic1.ipynb`](notebook/VLM_Topic1.ipynb) (Đã lưu tĩnh 100% outputs của cả 31 cells, sẵn sàng xem offline).
 
 ---
 
@@ -57,7 +57,7 @@ VLM/
 │   ├── TOPIC1_REVIEW_QA.md               Báo cáo phản biện chuyên sâu 5 câu hỏi cốt lõi Topic 1
 │   └── VLM.md                            Tài liệu nghiên cứu chuyên sâu (Phần I: Topic 1; Phần II: LVLM)
 ├── notebook/                             Notebook thực nghiệm tương tác có persisted output
-│   └── VLM_Topic1_Master.ipynb           SỔ TAY CHÍNH THỨC: Hợp nhất toàn trình 31 cells chuẩn học thuật
+│   └── VLM_Topic1.ipynb                  SỔ TAY CHÍNH THỨC: Hợp nhất toàn trình 31 cells chuẩn học thuật
 ├── output/                               Kết quả và đo lường định lượng
 │   ├── topic1/                           6 biểu đồ trực quan 300 DPI, CSV và JSON đo lường Topic 1
 │   │   ├── similarity_matrix_3x3.png     Ma trận Cosine Similarity 3x3 giữa ảnh và mô tả
@@ -99,27 +99,24 @@ Tất cả các số liệu dưới đây được đo lường tự động t�
 | **Không gian nhúng ($D$)** | **512 chiều** | Đã chuẩn hóa $L_2$ ($\|e\|_2 = 1.0$), tổng tham số ~151.3M |
 | **Hệ số tỷ lệ Logit (`logit_scale`)** | **100.0** | Nhiệt độ Softmax tương ứng $\tau = 0.01$ |
 | **InfoNCE Loss (Khớp đúng)** | **0.0074** | Đo trên batch 8 mẫu đại diện 8 danh mục ($I \to T$: 0.0035, $T \to I$: 0.0112) |
-| **InfoNCE Loss (Xáo trộn nhãn)** | **4.1481** | Mất căn chỉnh ngữ nghĩa, bị phạt gấp 560 lần so với cặp đúng |
-| **Truy xuất Text-to-Image (R@1)** | **70.0%** (7/10) | 7/10 câu truy vấn tìm thấy đúng ảnh mục tiêu ở Top-1 |
-| **Truy xuất Text-to-Image (R@5)** | **100.0%** (10/10) | 100% câu truy vấn tìm thấy ảnh mục tiêu trong Top-5 |
-| **Mean Reciprocal Rank (T2I MRR)** | **0.8250** | Trung bình nghịch đảo thứ hạng ở mức cao |
-| **Truy xuất Image-to-Text (R@1)** | **37.5%** (15/40) | 15/40 ảnh tìm thấy câu mô tả gốc ở Top-1 |
-| **Truy xuất Image-to-Text (R@5)** | **97.5%** (39/40) | 39/40 ảnh tìm thấy câu mô tả gốc trong Top-5 |
-| **Mean Reciprocal Rank (I2T MRR)** | **0.5517** | Phản ánh tính đa dạng trong câu chữ mô tả cùng chủ đề |
+| **InfoNCE Loss (Xáo trộn nhãn)** | **9.8723** | Mất căn chỉnh ngữ nghĩa (hoán vị vòng tròn cố định), bị phạt gấp 1339.3 lần |
+| **Zero-Shot Accuracy (Mục 6)** | **100.0%** | Đạt 40/40 trên cả 4 chiến lược prompt (Ensemble Margin: 0.0752) |
+| **Truy xuất Text-to-Image (Mục 7 - R@1 / R@5)** | **70.0% / 100.0%** | 7/10 truy vấn trúng Top-1; 10/10 truy vấn trúng Top-5 (MRR: **0.8250**) |
+| **Truy xuất Image-to-Text (Mục 7 - R@1 / R@5)** | **37.5% / 97.5%** | 15/40 ảnh trúng Top-1; 39/40 ảnh trúng Top-5 (MRR: **0.5517**) |
 
-### b. Đo đạc độ nhạy Prompt (Prompt Sensitivity Analysis) qua 4 chiến lược:
+### b. Phân loại Zero-Shot & Độ nhạy Prompt (Mục 6 trong Notebook):
 
 | Chiến lược Prompt | Khuôn mẫu Prompt | Top-1 Acc | Mean Top-1 Sim | Softmax Conf. | Cosine Margin | Nhận xét học thuật |
 | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
 | **Strategy 1: Raw** | `"{cls}"` | **100.0%** | **0.2684** | **98.74%** | **0.0634** | Thiếu ngữ cảnh phân phối huấn luyện WIT 400M. |
 | **Strategy 2: Template** | `"a photo of a {cls}."` | **100.0%** | **0.2833** | **99.46%** | **0.0719** | Căn chỉnh vào dạng câu mô tả tự nhiên; biên phân cách tăng +13.4%. |
 | **Strategy 3: Ensemble** | Trung bình 7 prompts | **100.0%** | **0.2849** | **99.56%** | **0.0752** | Khử nhiễu ngữ nghĩa; độ tự tin cao nhất và biên phân cách tăng +18.6%. |
-| **Strategy 4: Domain-Shift** | `"sketch of a {cls}."` | **100.0%** | **0.2358** | **99.40%** | **0.0779** | **Cosine Sim sụt giảm mạnh (-17.2%)** do lệch miền phong cách phác thảo. |
+| **Strategy 4: Prompt lệch phong cách** | `"a black and white sketch of a {cls}."` *(40 ảnh thật)* | **100.0%** | **0.2358** | **99.40%** | **0.0779** | Giữ nguyên 40 ảnh thật, chỉ đổi prompt sang phác thảo khiến **Cosine Sim giảm -17.2%**. |
 
 *Thử nghiệm phân loại chi tiết (Fine-grained Sensitivity trên 5 ảnh Guitar):*  
 Khi chuyển từ prompt chi tiết (`acoustic guitar`, `electric guitar`, `bass guitar`, `classical guitar`) sang prompt mơ hồ (`wooden musical instrument`, `modern electric musical gadget`, `generic string instrument`), nhãn dự đoán dịch chuyển từ `[0, 0, 1, 2, 1]` sang `[0, 0, 2, 2, 0]`, chứng minh rõ ràng sự nhạy cảm của không gian đặc trưng CLIP đối với văn phong mô tả.
 
-### c. Bảng chi tiết 10 câu truy vấn Text-to-Image (`output/topic1/retrieval_results.csv`):
+### c. Truy xuất Hai chiều Text-to-Image & Image-to-Text (Mục 7 trong Notebook — `output/topic1/retrieval_results.csv`):
 
 | Query ID | Mức độ | Câu truy vấn văn bản | Top-1 Image | Cosine Sim | Hit@1 | Top-5 Images | Hit@5 | Reciprocal Rank |
 | :---: | :---: | :--- | :---: | :---: | :---: | :--- | :---: | :---: |

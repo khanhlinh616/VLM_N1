@@ -126,6 +126,11 @@ def plot_contrastive_batch_matrix(
     total_loss, loss_i2t, loss_t2i, logits = symmetric_infonce_loss(
         img_embeds, txt_embeds, temperature=temperature
     )
+    # Deterministic cyclic derangement so every image pairs with a wrong text label
+    perm = torch.roll(torch.arange(len(category_names)), shifts=1)
+    loss_shuffled, _, _, _ = symmetric_infonce_loss(
+        img_embeds, txt_embeds[perm], temperature=temperature
+    )
     unscaled_sim = torch.matmul(img_embeds, txt_embeds.t()).numpy()
 
     fig, ax = plt.subplots(figsize=(8.0, 7.0), dpi=300)
@@ -175,6 +180,8 @@ def plot_contrastive_batch_matrix(
         "contrastive_loss_total": round(float(total_loss.item()), 4),
         "contrastive_loss_i2t": round(float(loss_i2t.item()), 4),
         "contrastive_loss_t2i": round(float(loss_t2i.item()), 4),
+        "contrastive_loss_shuffled": round(float(loss_shuffled.item()), 4),
+        "shuffled_penalty_ratio": round(float(loss_shuffled.item() / total_loss.item()), 1),
         "temperature": round(temperature, 4),
         "logit_scale": round(logit_scale, 2),
     }
